@@ -6,7 +6,8 @@ import { LogOut, Search, Book, Calendar, Clock, Bookmark, Filter, Layers, User, 
 import Modal from '../../components/Modal'; // <-- EKLENDI: Modal Bileseni
 import HomeView from '../../components/HomeView';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
-import ProfileModal, { displayName } from '../ProfileModal';
+import ProfileModal from '../ProfileModal';
+import { displayName } from '../../personName';
 import BookRequestModal from '../../components/BookRequestModal';
 import { useTranslation } from '../../i18n/LanguageContext';
 

@@ -103,6 +103,7 @@ func DeleteBranch(c *fiber.Ctx) error {
 func AddLibrarian(c *fiber.Ctx) error {
 	type LibReq struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		SchoolID uint   `json:"school_id"`
@@ -122,9 +123,14 @@ func AddLibrarian(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Email exists"})
 	}
 
+	// Name is the full display name, Surname the sortable part of it; a caller
+	// that sends only `name` keeps the behaviour it had before Surname
+	// existed. See models/names.go.
+	fullName, surname := models.ComposeName(req.Name, req.Surname)
 	lib := models.Librarian{
 		UserID:   user.ID,
-		Name:     req.Name,
+		Name:     fullName,
+		Surname:  surname,
 		SchoolID: req.SchoolID,
 		BranchID: req.BranchID,
 	}
@@ -166,6 +172,7 @@ func UpdateLibrarian(c *fiber.Ctx) error {
 
 	type UpdateLibReq struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		BranchID uint   `json:"branch_id"`
 		SchoolID uint   `json:"school_id"`
 	}
@@ -179,8 +186,11 @@ func UpdateLibrarian(c *fiber.Ctx) error {
 		return c.Status(404).JSON(fiber.Map{"error": "Librarian not found"})
 	}
 
+	// The two name parts travel together: a request that carries a name sets
+	// both, so clearing a surname is sending the name without one. Sending
+	// neither leaves the pair alone, which is what the branch-only edits do.
 	if req.Name != "" {
-		lib.Name = req.Name
+		lib.Name, lib.Surname = models.ComposeName(req.Name, req.Surname)
 	}
 	if req.BranchID != 0 {
 		lib.BranchID = req.BranchID
@@ -199,6 +209,7 @@ func UpdateLibrarian(c *fiber.Ctx) error {
 func AddManager(c *fiber.Ctx) error {
 	type ManagerReq struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		SchoolID uint   `json:"school_id"`
@@ -220,9 +231,11 @@ func AddManager(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Email exists"})
 	}
 
+	fullName, surname := models.ComposeName(req.Name, req.Surname)
 	mgr := models.Manager{
 		UserID:   user.ID,
-		Name:     req.Name,
+		Name:     fullName,
+		Surname:  surname,
 		SchoolID: req.SchoolID,
 	}
 	if err := tx.Create(&mgr).Error; err != nil {
@@ -242,6 +255,7 @@ func UpdateManager(c *fiber.Ctx) error {
 
 	type UpdateReq struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		SchoolID uint   `json:"school_id"`
 	}
 	var req UpdateReq
@@ -255,7 +269,7 @@ func UpdateManager(c *fiber.Ctx) error {
 	}
 
 	if req.Name != "" {
-		mgr.Name = req.Name
+		mgr.Name, mgr.Surname = models.ComposeName(req.Name, req.Surname)
 	}
 	if req.SchoolID != 0 {
 		mgr.SchoolID = req.SchoolID

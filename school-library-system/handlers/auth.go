@@ -33,6 +33,9 @@ type RegisterInput struct {
 	Email      string `json:"email"`
 	Password   string `json:"password"`
 	Name       string `json:"name"`
+	// Optional. A reader who gives both gets a sortable surname; one who gives
+	// only a name is stored exactly as before — see models/names.go.
+	Surname    string `json:"surname"`
 	Token      string `json:"token"` // registration token; resolves the branch
 	Grade      int    `json:"grade"`
 	ClassGroup string `json:"classGroup"`
@@ -86,9 +89,11 @@ func Register(c *fiber.Ctx) error {
 		bdate = time.Now()
 	}
 
+	fullName, surname := models.ComposeName(input.Name, input.Surname)
 	student := models.Student{
 		UserID:     user.ID,
-		Name:       input.Name,
+		Name:       fullName,
+		Surname:    surname,
 		BranchID:   tok.BranchID,
 		Grade:      grade,
 		ClassGroup: classGroup,
@@ -225,6 +230,7 @@ func UpdateProfile(c *fiber.Ctx) error {
 
 	type Req struct {
 		Name            string `json:"name"`
+		Surname         string `json:"surname"`
 		Email           string `json:"email"`
 		NewPassword     string `json:"new_password"`
 		CurrentPassword string `json:"current_password"`
@@ -256,19 +262,34 @@ func UpdateProfile(c *fiber.Ctx) error {
 		hash, _ := bcrypt.GenerateFromPassword([]byte(req.NewPassword), 14)
 		user.Password = hash
 	}
-	database.DB.Save(&user)
 
-	// Name lives on the role profile (admins have no name row, so it's a no-op there).
+	// The name. It lives on the role's profile row for everybody with one, and
+	// on the user row for a platform admin, who has none — see models/user.go.
+	//
+	// Two things were wrong here before. A teacher was missing from the switch,
+	// so a teacher editing their own name in the profile dialog got a cheerful
+	// "Profile updated" and no change; and an admin had nowhere for a name to
+	// go, which is why the dialog hid the field from them entirely.
+	fullName, surname := models.ComposeName(req.Name, req.Surname)
 	if req.Name != "" {
+		names := map[string]interface{}{"name": fullName, "surname": surname}
 		switch user.Role {
 		case "librarian":
-			database.DB.Model(&models.Librarian{}).Where("user_id = ?", user.ID).Update("name", req.Name)
+			database.DB.Model(&models.Librarian{}).Where("user_id = ?", user.ID).Updates(names)
 		case "manager":
-			database.DB.Model(&models.Manager{}).Where("user_id = ?", user.ID).Update("name", req.Name)
+			database.DB.Model(&models.Manager{}).Where("user_id = ?", user.ID).Updates(names)
+		case "teacher":
+			database.DB.Model(&models.Teacher{}).Where("user_id = ?", user.ID).Updates(names)
 		case "student":
-			database.DB.Model(&models.Student{}).Where("user_id = ?", user.ID).Update("name", req.Name)
+			database.DB.Model(&models.Student{}).Where("user_id = ?", user.ID).Updates(names)
+		default:
+			// Written as part of the Save below rather than a second
+			// statement, because for an admin it is the same row.
+			user.Name, user.Surname = fullName, surname
 		}
 	}
+
+	database.DB.Save(&user)
 
 	return c.JSON(fiber.Map{"message": "Profile updated"})
 }

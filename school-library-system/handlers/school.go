@@ -517,15 +517,30 @@ func SetStudentStatus(c *fiber.Ctx) error {
 /* ------------------------------------------------------------------ teachers */
 
 func GetTeachers(c *fiber.Ctx) error {
-	schoolID, err := callerSchoolID(c)
+	// A platform admin has no school of their own, so callerSchoolID hands
+	// them the lowest-numbered one. That is a sane default for a screen about
+	// "this school" and the wrong answer for the console's staff screen, which
+	// lists every school at once and asks for one at a time. schoolScope reads
+	// ?school_id for an admin and ignores it for everybody else, so the query
+	// string cannot widen a teacher's or a librarian's view.
+	var schoolID uint
+	var err error
+	if role, _ := c.Locals("role").(string); role == "admin" {
+		schoolID, err = schoolScope(c)
+	} else {
+		schoolID, err = callerSchoolID(c)
+	}
 	if err != nil {
 		return err
 	}
 	var teachers []models.Teacher
 	// The account too: the settings screen lists each teacher's email, and
 	// User hides its password hash from JSON, so this is safe to send.
+	//
+	// Ordered by surname where there is one. A staff list is read looking for
+	// a particular person, and that is the name a school looks them up by.
 	database.DB.Preload("Branch").Preload("User").
-		Where("school_id = ?", schoolID).Order("name").Find(&teachers)
+		Where("school_id = ?", schoolID).Order(models.OrderBySurname).Find(&teachers)
 	return c.JSON(teachers)
 }
 
@@ -538,6 +553,7 @@ func AddTeacher(c *fiber.Ctx) error {
 	}
 	var req struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		BranchID uint   `json:"branch_id"`
@@ -563,8 +579,9 @@ func AddTeacher(c *fiber.Ctx) error {
 	if err := database.DB.Create(&user).Error; err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Could not create the account"})
 	}
+	fullName, surname := models.ComposeName(req.Name, req.Surname)
 	t := models.Teacher{
-		UserID: user.ID, Name: strings.TrimSpace(req.Name),
+		UserID: user.ID, Name: fullName, Surname: surname,
 		BranchID: req.BranchID, SchoolID: schoolID,
 		Subject: strings.TrimSpace(req.Subject),
 	}

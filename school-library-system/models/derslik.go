@@ -22,9 +22,10 @@ import "time"
 // Teacher is the role the design has assumed all along and the system never
 // had. Scoped like a Librarian: one branch, one school.
 type Teacher struct {
-	UserID uint   `json:"user_id" gorm:"primaryKey"`
-	Name   string `json:"name"`
-	User   User   `json:"user" gorm:"foreignKey:UserID"`
+	UserID  uint   `json:"user_id" gorm:"primaryKey"`
+	Name    string `json:"name"`
+	Surname string `json:"surname"`
+	User    User   `json:"user" gorm:"foreignKey:UserID"`
 
 	BranchID uint   `json:"branch_id"`
 	Branch   Branch `json:"branch" gorm:"foreignKey:BranchID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`

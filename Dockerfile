@@ -31,8 +31,10 @@ COPY school-library-system/ ./
 # Static, so the final image needs no libc and the binary is the whole program.
 ENV CGO_ENABLED=0
 RUN go build -trimpath -ldflags="-s -w" -o /out/kutubhane . \
- && go build -trimpath -ldflags="-s -w" -o /out/createadmin ./cmd/createadmin \
- && go build -trimpath -ldflags="-s -w" -o /out/classfix   ./cmd/classfix
+ && go build -trimpath -ldflags="-s -w" -o /out/createadmin   ./cmd/createadmin \
+ && go build -trimpath -ldflags="-s -w" -o /out/resetpassword ./cmd/resetpassword \
+ && go build -trimpath -ldflags="-s -w" -o /out/namesplit     ./cmd/namesplit \
+ && go build -trimpath -ldflags="-s -w" -o /out/classfix      ./cmd/classfix
 
 # ------------------------------------------------------------ the image
 FROM alpine:3.21
@@ -46,7 +48,10 @@ RUN apk add --no-cache tzdata ca-certificates \
 ENV TZ=Asia/Baku
 
 WORKDIR /app
-COPY --from=api /out/kutubhane /out/createadmin /out/classfix ./
+# The commands travel with the server because they are needed *on* the
+# deployment and nowhere else: createadmin makes the first login, and
+# resetpassword is the only way back for somebody who has forgotten theirs.
+COPY --from=api /out/kutubhane /out/createadmin /out/resetpassword /out/namesplit /out/classfix ./
 COPY --from=ui  /ui/dist ./dist
 
 # uploads/ is a volume in compose; this is only so the path exists and belongs

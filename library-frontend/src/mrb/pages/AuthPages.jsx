@@ -215,6 +215,10 @@ export function Register() {
   const [tokenErr, setTokenErr] = useState('');
 
   const [name, setName] = useState('');
+  // Optional, and stored alongside the whole name rather than instead of part
+  // of it — see models/names.go. A reader who skips it is stored exactly as
+  // readers were before the column existed.
+  const [surname, setSurname] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -260,8 +264,12 @@ export function Register() {
     setBusy(true);
     try {
       await pub.post('/register', {
-        name: name.trim(), email: email.trim(), password,
-        role: 'student', token: tokenInput.trim(),
+        name: name.trim(), surname: surname.trim(),
+        email: email.trim(), password,
+        // No `role` and no `branch_id`: both used to be sent and both used to
+        // be believed. The branch is the invite token's, and the role is
+        // always a reader. See RegisterInput in handlers/auth.go.
+        token: tokenInput.trim(),
       });
       setDone(true);
       setTimeout(() => nav('/login', { replace: true }), 1400);
@@ -318,8 +326,10 @@ export function Register() {
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <ErrorBox>{err}</ErrorBox>
-          <Field label={t('profile.name')} value={name} onChange={setName}
-            placeholder="Aynur Məmmədova" autoFocus />
+          <Field label={t('profile.givenName')} value={name} onChange={setName}
+            placeholder="Aynur" autoFocus />
+          <Field label={t('profile.surname')} value={surname} onChange={setSurname}
+            placeholder="Məmmədova" hint={t('mrb.acct.surnameHint')} />
           <Field label={t('auth.email')} value={email} onChange={setEmail}
             type="email" placeholder="you@school.com" />
           <Field label={t('auth.password')} value={password} onChange={setPassword}

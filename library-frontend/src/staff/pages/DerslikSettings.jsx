@@ -11,7 +11,7 @@ import api from '../../api/axios';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { fmtDate } from '../../i18n/dates';
 import { shell, ink, radius, font, pill, scrollRowStyle } from '../theme';
-import { Card, Pill, Btn, Input, Label, Alert, PageIntro } from '../components/StaffShell';
+import { Card, Pill, Btn, Input, PasswordInput, Label, Alert, PageIntro } from '../components/StaffShell';
 import { ScrollTable } from '../components/StaffTable';
 import { Dialog } from './InventoryDialogs';
 import { Toast } from './deskShared';
@@ -322,6 +322,14 @@ export function SettingsTeachers() {
     <>
       <PageIntro>{t('staff.ds.teacherSub')}</PageIntro>
 
+      {/* This screen is about what a teacher *teaches*: which classes, which
+          subject. Renaming one, moving them between branches, removing them or
+          changing their role is staff administration, and lives with the rest
+          of it. Saying so here is the other half of putting teachers on that
+          screen — otherwise the two screens each do a bit and neither says
+          where the rest is. */}
+      <Alert tone="action">{t('staff.ds.alsoOnStaff')}</Alert>
+
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Btn onClick={() => setAdding(true)} style={{ padding: '9px 14px' }}>
           {t('staff.ds.addTeacher')}
@@ -363,7 +371,7 @@ export function SettingsTeachers() {
 }
 
 function TeacherDialog({ t, say, onClose, onSaved }) {
-  const [form, setForm] = useState({ name: '', email: '', password: '', subject: '' });
+  const [form, setForm] = useState({ name: '', surname: '', email: '', password: '', subject: '' });
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -383,7 +391,10 @@ function TeacherDialog({ t, say, onClose, onSaved }) {
     return () => { alive = false; };
   }, []);
 
-  const ready = form.name.trim() && form.email.trim() && form.password.length >= 6 && branchId;
+  // Eight, as on Məktəb ayarları → İşçilər. This asked for six, so the same
+  // school could hold teachers to a weaker password than librarians depending
+  // on which screen happened to create them.
+  const ready = form.name.trim() && form.email.trim() && form.password.length >= 8 && branchId;
 
   const save = async () => {
     setBusy(true);
@@ -401,8 +412,12 @@ function TeacherDialog({ t, say, onClose, onSaved }) {
     <Dialog title={t('staff.ds.addTeacher')} onClose={onClose} t={t}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <Label>{t('staff.ds.name')}</Label>
+          <Label>{t('staff.ss.givenName')}</Label>
           <Input value={form.name} onChange={set('name')} />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <Label>{t('staff.ss.surname')}</Label>
+          <Input value={form.surname} onChange={set('surname')} />
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Label>{t('staff.ds.email')}</Label>
@@ -410,7 +425,7 @@ function TeacherDialog({ t, say, onClose, onSaved }) {
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Label>{t('staff.ds.password')}</Label>
-          <Input type="password" value={form.password} onChange={set('password')} />
+          <PasswordInput value={form.password} onChange={set('password')} />
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Label>{t('staff.tb.subject')}</Label>

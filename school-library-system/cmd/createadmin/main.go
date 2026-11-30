@@ -9,6 +9,7 @@
 // Usage:
 //
 //	go run ./cmd/createadmin -email you@school.az
+//	go run ./cmd/createadmin -email you@school.az -name Nicat -surname Sadıqov
 //	go run ./cmd/createadmin -email you@school.az -password '...'
 //
 // Without -password it generates one and prints it once. It is printed to
@@ -37,6 +38,8 @@ import (
 func main() {
 	email := flag.String("email", "", "the admin's e-mail; this is their login")
 	password := flag.String("password", "", "password; generated and printed if omitted")
+	name := flag.String("name", "", "given name; the console shows the e-mail without one")
+	surname := flag.String("surname", "", "family name, for sorting")
 	flag.Parse()
 
 	if strings.TrimSpace(*email) == "" {
@@ -76,10 +79,14 @@ func main() {
 
 	// A platform admin has no profile row — no Librarian, no Manager. That is
 	// what distinguishes them, and what every /manager/* endpoint trips over:
-	// see resolveManagerSchoolID and the note in TODO.md. It is also why there
-	// is no -name here: models.User has no name of its own, and the console
-	// shows an admin by their e-mail.
-	user := models.User{Email: *email, Password: hash, Role: "admin"}
+	// see resolveManagerSchoolID and the note in TODO.md.
+	//
+	// The name goes on the user row, which is where a platform admin's has to
+	// live for want of a profile row. Both parts are optional: an installation
+	// whose only admin is the person who deployed it does not need one, and
+	// the console falls back to the e-mail as it always did.
+	full, family := models.ComposeName(*name, *surname)
+	user := models.User{Email: *email, Password: hash, Role: "admin", Name: full, Surname: family}
 	if err := database.DB.Create(&user).Error; err != nil {
 		fmt.Fprintln(os.Stderr, "could not create the account:", err)
 		os.Exit(1)

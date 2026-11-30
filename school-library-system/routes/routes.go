@@ -320,6 +320,12 @@ func Setup(app *fiber.App) {
 	api.Put("/admin/manager/:id", middleware.IsAdmin, handlers.UpdateManager)
 	api.Delete("/admin/manager/:id", middleware.IsAdmin, handlers.RemoveManager)
 
+	// Moving somebody between roles. One endpoint rather than one per pair,
+	// because the work is the same three writes whichever way it goes — see
+	// handlers/staffpeople.go for why it is a platform admin's and not a
+	// school administrator's.
+	api.Put("/admin/staff/:id/role", middleware.IsAdmin, handlers.ChangeStaffRole)
+
 	// ===========================
 	// MANAGER ROUTES (school-scoped; every handler enforces the caller's own school)
 	// ===========================
@@ -385,6 +391,11 @@ func Setup(app *fiber.App) {
 
 	api.Get("/teachers", middleware.IsTeacher, handlers.GetTeachers)
 	api.Post("/teachers", middleware.IsManager, handlers.AddTeacher)
+	// A teacher could be created and then never renamed, moved or removed —
+	// the dərslik screen that made them needed nothing else, and the staff
+	// screen that manages everybody else did not know about them.
+	api.Put("/teachers/:id", middleware.IsManager, handlers.UpdateTeacher)
+	api.Delete("/teachers/:id", middleware.IsManager, handlers.RemoveTeacher)
 
 	// The dərslik catalogue is the branch's own; only the library edits it.
 	api.Get("/textbooks", middleware.IsTeacher, handlers.GetTextbooks)

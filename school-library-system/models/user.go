@@ -2,12 +2,40 @@ package models
 
 import "time"
 
+// NAMES. Every person in this system carries two fields, and they mean
+// different things:
+//
+//	Name    — the full display name, exactly as it should be printed.
+//	Surname — the family-name part of it, for sorting and formal listings.
+//
+// Surname is a *projection* of Name, not a replacement for a slice of it. That
+// is deliberate. Splitting Name into given/family and composing the display
+// name back from the pair would mean guessing where the split falls in every
+// row already in the database — and in Azerbaijani a middle element is common
+// enough ("Nicat Sadıqov oğlu") that the guess is wrong often. Keeping Name
+// whole means no existing row's *displayed* name can be damaged by a bad
+// guess; the worst a wrong Surname costs is sort order, which is visibly wrong
+// and trivially corrected.
+//
+// Forms that collect the two parts separately send both, and the handlers
+// compose Name from them. Rows created before this existed have an empty
+// Surname; `cmd/namesplit` fills those in from Name's last word, as a proposal
+// a human reviews rather than a migration that runs unseen.
+
 // 1. Base User
 type User struct {
-	ID        uint       `json:"id" gorm:"primaryKey"`
-	Email     string     `json:"email" gorm:"unique"`
-	Password  []byte     `json:"-"`
-	Role      string     `json:"role"`
+	ID       uint   `json:"id" gorm:"primaryKey"`
+	Email    string `json:"email" gorm:"unique"`
+	Password []byte `json:"-"`
+	Role     string `json:"role"`
+
+	// A platform admin has no profile row — that is what distinguishes them
+	// from a school administrator — so until this existed they had no name
+	// anywhere and the console showed them an e-mail address. Every other role
+	// carries its name on its profile row and leaves these two empty.
+	Name    string `json:"name"`
+	Surname string `json:"surname"`
+
 	Student   *Student   `json:"student,omitempty" gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 	Librarian *Librarian `json:"librarian,omitempty" gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 	Manager   *Manager   `json:"manager,omitempty" gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
@@ -57,6 +85,7 @@ type Branch struct {
 type Librarian struct {
 	UserID   uint   `json:"user_id" gorm:"primaryKey"`
 	Name     string `json:"name"`
+	Surname  string `json:"surname"`
 	User     User   `json:"user" gorm:"foreignKey:UserID"`
 	BranchID uint   `json:"branch_id"`
 	// If Branch is deleted, delete this Librarian profile
@@ -70,9 +99,10 @@ type Librarian struct {
 // 4b. Manager — school-level administrator. Scoped to one School; a School may
 // have several. Manages that school's branches, librarians and students.
 type Manager struct {
-	UserID uint   `json:"user_id" gorm:"primaryKey"`
-	Name   string `json:"name"`
-	User   User   `json:"user" gorm:"foreignKey:UserID"`
+	UserID  uint   `json:"user_id" gorm:"primaryKey"`
+	Name    string `json:"name"`
+	Surname string `json:"surname"`
+	User    User   `json:"user" gorm:"foreignKey:UserID"`
 
 	SchoolID uint `json:"school_id"`
 	// If School is deleted, delete this Manager profile
@@ -81,8 +111,9 @@ type Manager struct {
 
 // 5. Student
 type Student struct {
-	UserID uint   `json:"user_id" gorm:"primaryKey"`
-	Name   string `json:"name"`
+	UserID  uint   `json:"user_id" gorm:"primaryKey"`
+	Name    string `json:"name"`
+	Surname string `json:"surname"`
 
 	BranchID uint `json:"branch_id"`
 	// If Branch is deleted, delete this Student profile

@@ -19,6 +19,7 @@
 
 import { useContext, useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import api from '../../api/axios';
 import { AuthContext } from '../../context/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -26,6 +27,7 @@ import { shell, ink, radius, font, danger, roleOf, SIDEBAR_WIDTH } from '../them
 import NotificationBell from '../../components/NotificationBell';
 import { useSchoolLabel } from '../../mrb/useSchoolLabel';
 import ProfileModal from '../../pages/ProfileModal';
+import { displayName } from '../../personName';
 import {
   visibleDomains, visibleScreens, domainPath, screenPath, domainBadge, locate,
 } from '../nav';
@@ -47,7 +49,7 @@ const BELL = {
 import '../../mrb/responsive.css';
 
 export default function StaffShell({ children }) {
-  const { t } = useTranslation();
+  const { t, lang, setLang } = useTranslation();
   const { user, logout } = useContext(AuthContext);
   const nav = useNavigate();
   const loc = useLocation();
@@ -68,7 +70,11 @@ export default function StaffShell({ children }) {
     return () => { alive = false; };
   }, [loc.pathname]);
 
-  const name = user?.librarian?.name || user?.manager?.name || user?.email || '';
+  // displayName covers all five roles, including a platform admin, who has no
+  // profile row and carries their name on the user row. This used to read
+  // librarian-then-manager-then-e-mail, so a teacher in the console saw their
+  // own address where their name should be.
+  const name = displayName(user) || user?.email || '';
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2)
     .map((w) => w[0]).join('').toUpperCase() || '·';
 
@@ -195,6 +201,23 @@ export default function StaffShell({ children }) {
             <SideLink onClick={async () => { await logout(); nav('/', { replace: true }); }}>
               {t('mrb.acct.logout')}
             </SideLink>
+          </div>
+
+          {/* The language, which the console could not change. The reader app
+              has had these three buttons in its header all along, and the
+              choice is one key in localStorage that both shells read — so a
+              librarian wanting Turkish had to leave the console, switch in the
+              reader app, and come back. The same `setLang`; only the colours
+              differ, because this rail is dark. */}
+          <div style={{ display: 'flex', gap: 3, paddingLeft: 42 }}>
+            {['az', 'tr', 'en'].map((l) => (
+              <button key={l} onClick={() => setLang(l)} title={t('staff.language')} style={{
+                background: lang === l ? '#7DD3FC' : 'rgba(255,255,255,0.08)',
+                color: lang === l ? '#082F49' : shell.navText,
+                border: 0, padding: '3px 8px', borderRadius: 6,
+                fontSize: 10, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+              }}>{l.toUpperCase()}</button>
+            ))}
           </div>
         </div>
       </aside>
@@ -425,6 +448,42 @@ export function Input({ big, style, ...rest }) {
       padding: big ? '12px 14px' : '8px 10px', fontSize: big ? 15 : 13,
       outline: 'none', background: '#fff', fontFamily: 'inherit', color: ink.text, ...style,
     }} />
+  );
+}
+
+// A password field with a reveal toggle.
+//
+// It matters most where one person types a password that *another* person will
+// have to use — the staff creation form — because there is no way to check it
+// afterwards and no self-service reset to fall back on. A mistyped password
+// there is an account nobody can get into.
+//
+// Default hidden, and it resets to hidden on every mount, so a revealed field
+// cannot be left revealed for the next person at the desk. The button is a
+// `type="button"`: inside a form, a bare <button> submits it.
+export function PasswordInput({ style, ...rest }) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  return (
+    <span style={{ position: 'relative', display: 'block' }}>
+      <Input
+        {...rest}
+        type={shown ? 'text' : 'password'}
+        style={{ paddingRight: 44, ...style }}
+      />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        title={t(shown ? 'common.hide' : 'common.show')}
+        aria-label={t(shown ? 'common.hide' : 'common.show')}
+        style={{
+          position: 'absolute', right: 1, top: 1, bottom: 1, width: 38,
+          background: 'transparent', border: 0, cursor: 'pointer',
+          color: ink.dim, borderRadius: radius.control,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}
+      >{shown ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+    </span>
   );
 }
 

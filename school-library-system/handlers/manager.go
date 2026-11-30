@@ -411,6 +411,7 @@ func ManagerAddLibrarian(c *fiber.Ctx) error {
 
 	type LibReq struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		BranchID uint   `json:"branch_id"`
@@ -433,9 +434,13 @@ func ManagerAddLibrarian(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Email exists"})
 	}
 
+	// See models/names.go: Name is the whole display name, Surname the
+	// sortable part of it.
+	fullName, surname := models.ComposeName(req.Name, req.Surname)
 	lib := models.Librarian{
 		UserID:   user.ID,
-		Name:     req.Name,
+		Name:     fullName,
+		Surname:  surname,
 		SchoolID: schoolID,
 		BranchID: req.BranchID,
 	}
@@ -460,6 +465,7 @@ func ManagerUpdateLibrarian(c *fiber.Ctx) error {
 
 	type UpdateLibReq struct {
 		Name     string `json:"name"`
+		Surname  string `json:"surname"`
 		BranchID uint   `json:"branch_id"`
 	}
 	var req UpdateLibReq
@@ -476,7 +482,7 @@ func ManagerUpdateLibrarian(c *fiber.Ctx) error {
 	}
 
 	if req.Name != "" {
-		lib.Name = req.Name
+		lib.Name, lib.Surname = models.ComposeName(req.Name, req.Surname)
 	}
 	if req.BranchID != 0 {
 		if !branchInSchool(req.BranchID, schoolID) {
