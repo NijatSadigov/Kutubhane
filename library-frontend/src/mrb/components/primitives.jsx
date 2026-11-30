@@ -6,14 +6,20 @@ import { brand, slate, danger, radius, shadow, font, genreColors, cefrColors, co
 
 /* ------------------------------------------------------------------ logo */
 
-// The wordmark: my**red**bookshelf.com, Source Serif 4 700 20px.
+// The wordmark: fat**alli**.com, Source Serif 4 700 20px.
+//
+// Was my**red**bookshelf.com, from the original design handoff. The product
+// has its own domain now, and a header that names a different one is the kind
+// of detail that makes a visitor wonder whether they are in the right place.
+// The red carries over onto the second half, so the mark beside it still
+// matches.
 export function Wordmark({ size = 20 }) {
   return (
     <span style={{
       fontFamily: font.display, fontWeight: 700, fontSize: size,
       color: slate.text, letterSpacing: '-0.02em', whiteSpace: 'nowrap',
     }}>
-      my<span style={{ color: brand.wordmarkRed }}>red</span>bookshelf
+      fat<span style={{ color: brand.wordmarkRed }}>alli</span>
       <span style={{ color: slate.muted, fontWeight: 600, fontSize: size * 0.75 }}>.com</span>
     </span>
   );

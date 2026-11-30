@@ -98,7 +98,7 @@ export default function StaffShell({ children }) {
           <InvertedMark />
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
             <span style={{ fontFamily: font.display, fontWeight: 700, fontSize: 16, color: '#fff' }}>
-              my<span style={{ color: '#FF8A8F' }}>red</span>bookshelf
+              fat<span style={{ color: '#FF8A8F' }}>alli</span>
             </span>
             <span style={{
               fontSize: 10, fontWeight: 800, letterSpacing: '0.12em',
