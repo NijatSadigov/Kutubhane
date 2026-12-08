@@ -45,7 +45,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap',
         }}>
           <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-            <LogoMark size={34} />
+            <LogoMark size={32} />
             <Wordmark size={19} />
           </Link>
           <div style={{ display: 'flex', gap: 2 }}>

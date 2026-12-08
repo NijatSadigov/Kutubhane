@@ -497,8 +497,11 @@ export default function Landing() {
           ...band(40, 96), display: 'flex', flexWrap: 'wrap',
           gap: 40, justifyContent: 'space-between',
         }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 320 }}>
-            <Wordmark size={20} />
+          {/* alignItems rather than a style on the Wordmark itself: this is a
+              column, so without it every child stretches to the full 320px and
+              the logo is the one child that has a shape to lose. */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10, maxWidth: 320 }}>
+            <Wordmark size={22} />
             <span style={{ fontSize: 13, color: C.dim, lineHeight: 1.5 }}>{t('mrb.land.footerTag')}</span>
             {stats?.totals && (
               <span style={{ fontSize: 13, color: C.mute }}>

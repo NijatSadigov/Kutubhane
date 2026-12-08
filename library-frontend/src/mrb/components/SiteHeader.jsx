@@ -106,8 +106,8 @@ export default function SiteHeader({ guest = false, tail = null, schoolPill = nu
             border: 0, padding: 0, cursor: 'pointer', flexShrink: 0,
           }}
         >
-          <LogoMark size={36} />
-          <span className="mrb-wordmark"><Wordmark /></span>
+          <LogoMark size={34} />
+          <span className="mrb-wordmark"><Wordmark size={20} /></span>
         </button>
 
         {schoolPill}

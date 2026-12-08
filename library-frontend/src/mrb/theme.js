@@ -13,7 +13,6 @@ export const brand = {
   tint200: '#BAE6FD',
   tint300: '#7DD3FC',
   red: '#F2545B',        // logo
-  wordmarkRed: '#DC3B42',
 };
 
 export const slate = {

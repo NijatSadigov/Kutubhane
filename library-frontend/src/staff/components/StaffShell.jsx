@@ -102,10 +102,12 @@ export default function StaffShell({ children }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px' }}>
           <InvertedMark />
-          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-            <span style={{ fontFamily: font.display, fontWeight: 700, fontSize: 16, color: '#fff' }}>
-              fat<span style={{ color: '#FF8A8F' }}>alli</span>
-            </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+            <img
+              src="/brand/wordmark-light.webp"
+              alt="Fatalli"
+              style={{ height: 17, width: 'auto', display: 'block' }}
+            />
             <span style={{
               fontSize: 10, fontWeight: 800, letterSpacing: '0.12em',
               textTransform: 'uppercase', color: '#7DD3FC',
@@ -330,23 +332,23 @@ function SideLink({ children, onClick }) {
   );
 }
 
-// The sidebar mark is the reader app's logo inverted: a white tile with the
-// spines in brand blues, as the console source draws it.
+// The sidebar mark. The artwork is navy and dark green on a navy sidebar, so
+// what goes here is the recoloured version — white where the drawing is navy,
+// pale teal where it is teal — rather than the drawing itself, which would be
+// a dark smudge on a dark panel.
+//
+// Not a white tile, which is what stood here before. A tile is what you reach
+// for when the logo cannot survive the background; this one can, once it is
+// recoloured, and a white rectangle in the corner of a navy rail is a patch
+// over the problem rather than a solution to it.
 function InvertedMark() {
   return (
-    <span style={{
-      width: 30, height: 30, borderRadius: 8, background: '#fff',
-      position: 'relative', overflow: 'hidden', flexShrink: 0, display: 'block',
-    }}>
-      <span style={{ position: 'absolute', left: 4.8, right: 4.8, bottom: 6.6, height: 1.5, background: '#075985' }} />
-      <span style={{ position: 'absolute', left: 6.6, bottom: 8.1, width: 3.9, height: 12.6, background: '#7DD3FC', borderRadius: 1 }} />
-      <span style={{ position: 'absolute', left: 11.7, bottom: 8.1, width: 3.9, height: 15.6, background: '#1B9DD9', borderRadius: 1 }} />
-      <span style={{
-        position: 'absolute', left: 16.8, bottom: 8.1, width: 4.2, height: 13.8,
-        background: '#F2545B', borderRadius: 1,
-        transform: 'rotate(16deg)', transformOrigin: 'bottom right',
-      }} />
-    </span>
+    <img
+      src="/brand/mark-light.webp"
+      alt=""
+      aria-hidden="true"
+      style={{ height: 30, width: 'auto', display: 'block', flexShrink: 0 }}
+    />
   );
 }
 

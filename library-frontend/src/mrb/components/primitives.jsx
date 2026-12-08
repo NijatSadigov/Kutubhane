@@ -6,45 +6,64 @@ import { brand, slate, danger, radius, shadow, font, genreColors, cefrColors, co
 
 /* ------------------------------------------------------------------ logo */
 
-// The wordmark: fat**alli**.com, Source Serif 4 700 20px.
+// The logo is artwork now, not CSS shapes.
 //
-// Was my**red**bookshelf.com, from the original design handoff. The product
-// has its own domain now, and a header that names a different one is the kind
-// of detail that makes a visitor wonder whether they are in the right place.
-// The red carries over onto the second half, so the mark beside it still
-// matches.
-export function Wordmark({ size = 20 }) {
+// It was three coloured bars and the word fat**alli**.com set in Source Serif,
+// which stood in until there was a real one. There is: an open book with a bird
+// rising out of it, and "Fatalli" in its own two-tone lettering. Both are cut
+// from the same drawing by tools/make_brand_assets.py — see
+// public/brand/ — so the pieces are the artwork rather than an
+// impression of it, and a new logo is one command rather than a rewrite here.
+//
+// `size` is the rendered HEIGHT in px for both. The mark is landscape, about
+// 4:3, so its width follows from that; nothing here should set both.
+//
+// objectFit is the safety net. `width: auto` is not enough on its own: inside
+// a column flex container, which is what a footer brand block usually is, the
+// default align-items stretches a child to the container's full width, and an
+// image with a fixed height then renders 320px wide and squashed. objectFit
+// keeps the artwork's own proportions whatever box it is handed. The caller
+// should still set alignSelf so the box is the right size — see Landing's
+// footer — but a logo that is merely padded beats one that is stretched.
+const art = {
+  width: 'auto',
+  maxWidth: '100%',
+  objectFit: 'contain',
+  objectPosition: 'left center',
+  display: 'block',
+  flexShrink: 0,
+};
+
+// The word on its own. No ".com" — the logo does not carry one, and a wordmark
+// that disagrees with the logo beside it is worse than a missing domain.
+export function Wordmark({ size = 22, light = false }) {
   return (
-    <span style={{
-      fontFamily: font.display, fontWeight: 700, fontSize: size,
-      color: slate.text, letterSpacing: '-0.02em', whiteSpace: 'nowrap',
-    }}>
-      fat<span style={{ color: brand.wordmarkRed }}>alli</span>
-      <span style={{ color: slate.muted, fontWeight: 600, fontSize: size * 0.75 }}>.com</span>
-    </span>
+    <img
+      src={light ? '/brand/wordmark-light.webp' : '/brand/wordmark.webp'}
+      alt="Fatalli"
+      style={{ ...art, height: size }}
+    />
   );
 }
 
-// The mark is built from CSS shapes, as in Logo.dc.html: three book spines on a
-// shelf, the rightmost tilted and red. Sized proportionally from `size` so it
-// stays correct at 24px and 36px alike.
-export function LogoMark({ size = 36 }) {
-  const u = size / 36;
+// The mark on its own. `light` is the version recoloured for the navy staff
+// sidebar: the navy half of the artwork goes white and the teal half pale,
+// because the drawing as it stands is dark on dark there.
+export function LogoMark({ size = 36, light = false }) {
   return (
-    <span style={{
-      width: size, height: size, borderRadius: 10 * u, background: brand.primary,
-      position: 'relative', overflow: 'hidden', flexShrink: 0, display: 'block',
-    }}>
-      <span style={{ position: 'absolute', left: 5.76 * u, right: 5.76 * u, bottom: 7.92 * u, height: 1.8 * u, background: '#fff', borderRadius: 1 * u }} />
-      <span style={{ position: 'absolute', left: 7.92 * u, bottom: 9.72 * u, width: 4.68 * u, height: 15.12 * u, background: brand.tint200, borderRadius: 1.5 * u }} />
-      <span style={{ position: 'absolute', left: 14.04 * u, bottom: 9.72 * u, width: 4.68 * u, height: 18.72 * u, background: '#fff', borderRadius: 1.5 * u }} />
-      <span style={{
-        position: 'absolute', left: 20.16 * u, bottom: 9.72 * u, width: 5.04 * u, height: 16.56 * u,
-        background: brand.red, borderRadius: 1.5 * u, transform: 'rotate(16deg)', transformOrigin: 'bottom right',
-      }} />
-    </span>
+    <img
+      src={light ? '/brand/mark-light.webp' : '/brand/mark.webp'}
+      alt=""
+      aria-hidden="true"
+      style={{ ...art, height: size }}
+    />
   );
 }
+
+// public/brand/lockup.webp is the two stacked, as the logo is actually drawn.
+// Nothing in the app uses it — every place the logo appears is a horizontal
+// bar, where a vertical lockup is the wrong shape — but it is the cleanly
+// trimmed version to hand to a slide or a letterhead.
 
 /* ----------------------------------------------------------------- chips */
 
