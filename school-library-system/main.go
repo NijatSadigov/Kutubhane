@@ -177,6 +177,36 @@ func main() {
 		if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
 			log.Fatalf("[static] STATIC_DIR=%s has no index.html in it (%v). Build the frontend first, or unset STATIC_DIR.", dir, err)
 		}
+		// Caching, which the build has already done most of the work for.
+		//
+		// Vite puts a content hash in every file name under /assets, so those
+		// can be kept for a year: a changed file is a different name and the
+		// old one is simply never asked for again. index.html is the opposite.
+		// Its name never changes and it is the thing that names the hashed
+		// files, so a browser holding an old copy runs an old app — and with
+		// no Cache-Control header at all, that is exactly what browsers do:
+		// they fall back to a heuristic from Last-Modified and keep it for a
+		// while. That is how a deployment goes out and the people who were
+		// already using the site carry on not seeing it.
+		//
+		// no-cache does not mean do not store. It means revalidate first,
+		// which costs one conditional request and gets a 304 nearly always.
+		app.Use(func(c *fiber.Ctx) error {
+			if err := c.Next(); err != nil {
+				return err
+			}
+			p := c.Path()
+			if strings.HasPrefix(p, "/api") || strings.HasPrefix(p, "/uploads") {
+				return nil
+			}
+			if strings.HasPrefix(p, "/assets/") {
+				c.Set(fiber.HeaderCacheControl, "public, max-age=31536000, immutable")
+			} else {
+				c.Set(fiber.HeaderCacheControl, "no-cache")
+			}
+			return nil
+		})
+
 		app.Static("/", dir)
 		app.Use(func(c *fiber.Ctx) error {
 			p := c.Path()
