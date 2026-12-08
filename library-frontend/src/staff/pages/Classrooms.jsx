@@ -84,8 +84,8 @@ export default function Classrooms() {
               return (
                 <button key={r.id} onClick={() => setRoomId(r.id)} style={{
                   display: 'flex', alignItems: 'center', gap: 8,
-                  background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                  border: '1px solid ' + (on ? '#082F49' : shell.control),
+                  background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                  border: '1px solid ' + (on ? '#0E3159' : shell.control),
                   borderRadius: radius.control, padding: '8px 14px',
                   fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
                 }}>
@@ -261,8 +261,8 @@ function MovementDialog({ holding, classroomId, roster, t, say, onClose, onDone 
             const on = kind === k;
             return (
               <button key={k} onClick={() => setKind(k)} style={{
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: radius.control, padding: '7px 13px',
                 fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
               }}>{t('staff.cls.kind.' + k)}</button>

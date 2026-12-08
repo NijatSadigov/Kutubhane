@@ -2,17 +2,30 @@
 // (design_handoff_myredbookshelf/README.md, "Design Tokens").
 //
 // The prototype writes colours inline; keeping them here instead means a token
-// is changed in one place. Values are copied exactly — do not "tidy" them.
-
+// is changed in one place. Everything below the brand block is copied exactly
+// from the handoff — do not "tidy" those.
+//
+// The brand block is not. The handoff's sky blue (#1B9DD9) belonged to a logo
+// that no longer exists; these are sampled from the one that does. Two things
+// worth knowing before changing them again:
+//
+//   White on the old #1B9DD9 was 3.06:1, under AA for the button labels that
+//   were set in it. The teal is 4.77:1. Any replacement needs checking against
+//   white both ways round, because it is both a button fill and a link colour.
+//
+//   `red` stays red. It is not a brand colour any more — it is the unread
+//   count on the bell and the dot on a book with no copies left, and an
+//   unread badge in the logo's amber would be a worse badge. Amber is 2.35:1
+//   on white; it is not a colour for anything that has to be read.
 export const brand = {
-  primary: '#1B9DD9',
-  hover: '#1580B5',
-  deep: '#075985',
-  tint50: '#F0F9FF',
-  tint100: '#E0F2FE',
-  tint200: '#BAE6FD',
-  tint300: '#7DD3FC',
-  red: '#F2545B',        // logo
+  primary: '#397D7D',    // logo teal
+  hover: '#2E6565',
+  deep: '#0E3159',       // logo navy
+  tint50: '#F1F8F7',
+  tint100: '#DCECEC',
+  tint200: '#AFD4D4',
+  tint300: '#7FC8C8',
+  red: '#F2545B',        // unread and out-of-stock, not the brand
 };
 
 export const slate = {

@@ -21,7 +21,7 @@ import { ink, pill } from '../theme';
 import { Card, Kpi, KpiRow, Pill, Btn, Alert, PageIntro, Table, Row } from '../components/StaffShell';
 
 const PERIODS = [30, 90, 365];
-const BAR = '#1B9DD9';
+const BAR = '#397D7D';
 
 export default function Analytics() {
   const { t } = useTranslation();

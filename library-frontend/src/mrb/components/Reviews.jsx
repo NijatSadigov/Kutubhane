@@ -2,10 +2,10 @@
 //
 // Transcribed from the prototype: the rating card as an auto-fit grid with a
 // 56px serif average over a 20px star row and 28/1fr/48 histogram rows on 10px
-// bars; the composer on a #BAE6FD border with its 4px #F0F9FF halo, 26px
+// bars; the composer on a #AFD4D4 border with its 4px #F1F8F7 halo, 26px
 // half-star picker and #F8FAFC textarea; and the feed as 16px-radius articles
 // with a 40px avatar, right-aligned 16px stars, the 135° hatched spoiler
-// block, pill actions, and replies indented behind a 2px #E0F2FE rule.
+// block, pill actions, and replies indented behind a 2px #DCECEC rule.
 
 import { useCallback, useEffect, useState } from 'react';
 import { useContext } from 'react';
@@ -18,8 +18,8 @@ import { fmtDate } from '../../i18n/dates';
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
   line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC', surface: '#F1F5F9',
-  tint: '#F0F9FF', sky100: '#E0F2FE', sky200: '#BAE6FD', sky300: '#7DD3FC',
-  deep: '#075985', brand: '#1B9DD9', brandHi: '#1580B5',
+  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4', sky300: '#7FC8C8',
+  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565',
   likeBg: '#FFE4E6', likeFg: '#D93A41', flagHover: '#FFF1EE',
 };
 const SERIF = "'Source Serif 4', Georgia, serif";

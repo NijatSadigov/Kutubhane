@@ -261,15 +261,15 @@ function Picker({ label, items, idOf, nameOf, picked, onToggle, tall }) {
           return (
             <button key={id} onClick={() => onToggle(id)} style={{
               display: 'flex', alignItems: 'center', gap: 7, textAlign: 'left',
-              background: on ? '#F0F9FF' : 'transparent',
-              border: '1px solid ' + (on ? '#BAE6FD' : 'transparent'),
+              background: on ? '#F1F8F7' : 'transparent',
+              border: '1px solid ' + (on ? '#AFD4D4' : 'transparent'),
               borderRadius: radius.control, padding: '5px 8px',
               fontSize: 12.5, cursor: 'pointer', fontFamily: font.ui, color: ink.text,
             }}>
               <span style={{
                 width: 15, height: 15, borderRadius: 4, flexShrink: 0,
-                border: '1.5px solid ' + (on ? '#1B9DD9' : shell.control),
-                background: on ? '#1B9DD9' : '#fff', color: '#fff',
+                border: '1.5px solid ' + (on ? '#397D7D' : shell.control),
+                background: on ? '#397D7D' : '#fff', color: '#fff',
                 fontSize: 10, fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>{on ? '✓' : ''}</span>

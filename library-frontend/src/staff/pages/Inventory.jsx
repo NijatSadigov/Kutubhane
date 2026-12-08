@@ -22,7 +22,7 @@ import { EditTitle, EditCopy, BulkUpload } from './InventoryDialogs';
 // The design's last column holds one button. This console also has to edit a
 // title and manage its copies, so the slot is widened to take three.
 const COLS = 'minmax(0,2.4fr) 140px 60px minmax(0,1.1fr) 70px minmax(0,1.4fr) 190px';
-const BAR = { free: '#16A34A', out: '#1B9DD9', other: '#CBD5E1' };
+const BAR = { free: '#16A34A', out: '#397D7D', other: '#CBD5E1' };
 
 // The pencil on a copy card: an icon button, so it does not compete with the
 // row's real buttons.
@@ -367,7 +367,7 @@ function AddTitle({ t, say, onClose, onAdded }) {
                   {' '}
                   <button onClick={() => { setTyping(true); setForm((f) => ({ ...f, title: q.trim() })); }}
                     style={{
-                      background: 'none', border: 0, padding: 0, color: '#1580B5',
+                      background: 'none', border: 0, padding: 0, color: '#2E6565',
                       fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
                       fontFamily: font.ui, textDecoration: 'underline',
                     }}>{t('staff.inv.addItYourself')}</button>
@@ -379,7 +379,7 @@ function AddTitle({ t, say, onClose, onAdded }) {
             <button key={h.edition_id} onClick={() => setPicked(h)} style={{
               display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left',
               background: picked?.edition_id === h.edition_id ? shell.rowSelected : '#fff',
-              border: '1px solid ' + (picked?.edition_id === h.edition_id ? '#1B9DD9' : shell.border),
+              border: '1px solid ' + (picked?.edition_id === h.edition_id ? '#397D7D' : shell.border),
               borderRadius: radius.control, padding: '9px 11px',
               cursor: 'pointer', fontFamily: font.ui,
             }}>
@@ -412,7 +412,7 @@ function AddTitle({ t, say, onClose, onAdded }) {
         {!typing && (
           <button onClick={() => setTyping(true)} style={{
             background: 'none', border: 0, padding: 0, alignSelf: 'flex-start',
-            color: '#1580B5', fontSize: 12.5, fontWeight: 700,
+            color: '#2E6565', fontSize: 12.5, fontWeight: 700,
             cursor: 'pointer', fontFamily: font.ui, textDecoration: 'underline',
           }}>{t('staff.inv.typeItInstead')}</button>
         )}

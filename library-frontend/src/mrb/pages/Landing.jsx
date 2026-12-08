@@ -31,8 +31,8 @@ const pub = axios.create({ baseURL: API_ORIGIN + '/api' });
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
   line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC', surface: '#F1F5F9',
-  tint: '#F0F9FF', sky100: '#E0F2FE', sky200: '#BAE6FD', sky300: '#7DD3FC',
-  deep: '#075985', brand: '#1B9DD9', brandHi: '#1580B5', red: '#DC3B42',
+  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4', sky300: '#7FC8C8',
+  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565', red: '#447738',
   roseBg: '#FFE4E6', roseFg: '#9F1239', warnBg: '#FEF3C7', warnFg: '#92400E',
   tealBg: '#CCFBF1', tealFg: '#115E59', violetBg: '#EDE9FE', violetFg: '#5B21B6',
 };

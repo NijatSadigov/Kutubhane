@@ -23,8 +23,8 @@ import { useReaderApi } from '../guest';
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
   line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC', surface: '#F1F5F9',
-  tint: '#F0F9FF', sky100: '#E0F2FE', sky200: '#BAE6FD',
-  deep: '#075985', brand: '#1B9DD9',
+  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4',
+  deep: '#0E3159', brand: '#397D7D',
   coralBg: '#FFF1EE', coralBorder: '#FFD6CF', coralFg: '#B4232A', coral: '#F2545B',
   okBg: '#DCFCE7', okFg: '#166534',
 };

@@ -84,7 +84,7 @@ export default function CirculationDesk() {
           }}>
             {[['out', t('staff.desk.checkOut')], ['in', t('staff.desk.checkIn')]].map(([k, label]) => (
               <button key={k} onClick={() => setMode(k)} style={{
-                background: mode === k ? '#082F49' : 'transparent',
+                background: mode === k ? '#0E3159' : 'transparent',
                 color: mode === k ? '#fff' : ink.body,
                 border: 0, borderRadius: radius.control, padding: '8px 16px',
                 fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
@@ -368,7 +368,7 @@ function CheckOut({ t, say, reload }) {
                         <Mono style={{ display: 'block', fontSize: 11 }}>{r.tracking_number}</Mono>
                       )}
                     </span>
-                    <span style={{ color: held ? ink.muted : '#1580B5', fontWeight: 800 }}>
+                    <span style={{ color: held ? ink.muted : '#2E6565', fontWeight: 800 }}>
                       {held ? '🔒' : '+'}
                     </span>
                   </button>
@@ -623,7 +623,7 @@ function TodayAtTheDesk({ summary, t }) {
             </Mono>
             <span style={{
               width: 8, height: 8, borderRadius: '50%', marginTop: 5, flexShrink: 0,
-              background: r.action === 'out' ? '#1B9DD9' : '#16A34A',
+              background: r.action === 'out' ? '#397D7D' : '#16A34A',
             }} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>

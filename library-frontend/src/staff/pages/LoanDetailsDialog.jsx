@@ -116,9 +116,9 @@ export default function LoanDetailsDialog({ reservation, onClose, onDone, say })
                 const on = days === n;
                 return (
                   <button key={n} onClick={() => pickDays(n)} style={{
-                    background: on ? '#082F49' : '#fff',
+                    background: on ? '#0E3159' : '#fff',
                     color: on ? '#fff' : ink.body,
-                    border: '1px solid ' + (on ? '#082F49' : shell.control),
+                    border: '1px solid ' + (on ? '#0E3159' : shell.control),
                     borderRadius: radius.control, padding: '7px 13px',
                     fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
                     display: 'flex', alignItems: 'center', gap: 6,
@@ -127,7 +127,7 @@ export default function LoanDetailsDialog({ reservation, onClose, onDone, say })
                     {asked === n && (
                       <span style={{
                         fontSize: 10, fontWeight: 800,
-                        color: on ? '#7DD3FC' : ink.muted,
+                        color: on ? '#7FC8C8' : ink.muted,
                       }}>★</span>
                     )}
                   </button>

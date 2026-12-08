@@ -1,7 +1,7 @@
 // The staff console shell, transcribed from `Staff Console.dc.html` and
 // `Staff Design System.dc.html`.
 //
-// A 236px #082F49 sidebar holding the inverted wordmark, the school card, the
+// A 236px #0E3159 sidebar holding the inverted wordmark, the school card, the
 // *domains* of the school's operation with live count badges, and the signed-in
 // user at the foot; a sticky white top bar whose first row carries the crumb,
 // the 19px/800 page title, the catalogue search and the role chip, and whose
@@ -11,7 +11,7 @@
 // The design's own console is a flat nine-screen list with no top bar, so the
 // second level is built from the one pattern the design already uses for
 // screens-within-a-screen: S2's outlined tab buttons — 8px radius, 8px 14px,
-// 13px/700, #082F49 when active, count pill inside.
+// 13px/700, #0E3159 when active, count pill inside.
 //
 // Which domains and screens appear depends on the role, and the nav is built
 // from what the signed-in person can actually reach rather than greyed-out
@@ -110,7 +110,7 @@ export default function StaffShell({ children }) {
             />
             <span style={{
               fontSize: 10, fontWeight: 800, letterSpacing: '0.12em',
-              textTransform: 'uppercase', color: '#7DD3FC',
+              textTransform: 'uppercase', color: '#7FC8C8',
             }}>{t('staff.console')}</span>
           </div>
         </div>
@@ -122,7 +122,7 @@ export default function StaffShell({ children }) {
         }}>
           <span style={{
             fontSize: 10, fontWeight: 800, letterSpacing: '0.1em',
-            textTransform: 'uppercase', color: '#7DD3FC',
+            textTransform: 'uppercase', color: '#7FC8C8',
           }}>{t('staff.school')}</span>
           <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>
             {school.label ? school.label.split(' · ')[0] : '—'}
@@ -133,7 +133,7 @@ export default function StaffShell({ children }) {
         <nav className="staff-sidebar-nav" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="staff-sidebar-label" style={{
             fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase',
-            color: '#7DD3FC', padding: '0 10px 6px',
+            color: '#7FC8C8', padding: '0 10px 6px',
           }}>{t('staff.workspace', { role: roleLabel })}</span>
 
           {domains.map((d) => {
@@ -152,12 +152,12 @@ export default function StaffShell({ children }) {
                 }}>
                 <span style={{
                   width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
-                  background: isActive ? '#7DD3FC' : 'rgba(186,230,253,0.3)',
+                  background: isActive ? '#7FC8C8' : 'rgba(186,230,253,0.3)',
                 }} />
                 <span style={{ flex: 1 }}>{t(d.labelKey)}</span>
                 {d.soon && (
                   <span style={{
-                    background: 'rgba(255,255,255,0.12)', color: '#7DD3FC',
+                    background: 'rgba(255,255,255,0.12)', color: '#7FC8C8',
                     borderRadius: 999, padding: '1px 7px', fontSize: 10, fontWeight: 800,
                     letterSpacing: '0.04em', whiteSpace: 'nowrap',
                   }}>{t('staff.soonPill')}</span>
@@ -214,8 +214,8 @@ export default function StaffShell({ children }) {
           <div style={{ display: 'flex', gap: 3, paddingLeft: 42 }}>
             {['az', 'tr', 'en'].map((l) => (
               <button key={l} onClick={() => setLang(l)} title={t('staff.language')} style={{
-                background: lang === l ? '#7DD3FC' : 'rgba(255,255,255,0.08)',
-                color: lang === l ? '#082F49' : shell.navText,
+                background: lang === l ? '#7FC8C8' : 'rgba(255,255,255,0.08)',
+                color: lang === l ? '#0E3159' : shell.navText,
                 border: 0, padding: '3px 8px', borderRadius: 6,
                 fontSize: 10, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
               }}>{l.toUpperCase()}</button>
@@ -289,9 +289,9 @@ export default function StaffShell({ children }) {
                 return (
                   <NavLink key={sc.path || 'index'} to={screenPath(domain, sc)} style={{
                     display: 'flex', alignItems: 'center', gap: 8,
-                    background: on ? '#082F49' : '#fff',
+                    background: on ? '#0E3159' : '#fff',
                     color: on ? '#fff' : ink.body,
-                    border: '1px solid ' + (on ? '#082F49' : shell.control),
+                    border: '1px solid ' + (on ? '#0E3159' : shell.control),
                     borderRadius: radius.control, padding: '8px 14px',
                     fontSize: 13, fontWeight: 700, textDecoration: 'none',
                     whiteSpace: 'nowrap', fontFamily: font.ui,
@@ -325,7 +325,7 @@ export default function StaffShell({ children }) {
 function SideLink({ children, onClick }) {
   return (
     <button onClick={onClick} style={{
-      background: 'none', border: 0, padding: 0, color: '#7DD3FC',
+      background: 'none', border: 0, padding: 0, color: '#7FC8C8',
       fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
       textDecoration: 'underline',
     }}>{children}</button>
@@ -493,9 +493,9 @@ export function PasswordInput({ style, ...rest }) {
 export function Chip({ on, children, ...rest }) {
   return (
     <button {...rest} style={{
-      background: on ? '#1B9DD9' : '#fff',
+      background: on ? '#397D7D' : '#fff',
       color: on ? '#fff' : ink.strong,
-      border: '1px solid ' + (on ? '#1B9DD9' : shell.control),
+      border: '1px solid ' + (on ? '#397D7D' : shell.control),
       borderRadius: 999, padding: '5px 12px', fontSize: 12, fontWeight: 600,
       cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
     }}>{children}</button>
@@ -538,7 +538,7 @@ export function Row({ columns, children, selected, onClick }) {
 
 export function Btn({ kind = 'primary', children, style, ...rest }) {
   const kinds = {
-    primary: { background: '#1B9DD9', color: '#fff', border: '1px solid #1B9DD9', fontWeight: 700 },
+    primary: { background: '#397D7D', color: '#fff', border: '1px solid #397D7D', fontWeight: 700 },
     secondary: { background: '#fff', color: ink.text, border: '1px solid ' + shell.control, fontWeight: 600 },
     danger: { background: '#fff', color: '#B4232A', border: '1px solid #FFD6CF', fontWeight: 600 },
     dangerSolid: { background: '#D93A41', color: '#fff', border: '1px solid #D93A41', fontWeight: 700 },
@@ -568,7 +568,7 @@ export function Spine({ src, seed, w = 24, h = 36, radius: r = 3 }) {
 }
 
 const SPINE_COLORS = [
-  '#7C2D12', '#EA580C', '#0C4A6E', '#1E293B', '#B91C1C', '#14532D',
+  '#7C2D12', '#EA580C', '#1B4D6A', '#1E293B', '#B91C1C', '#14532D',
   '#991B1B', '#312E81', '#365314', '#9D174D', '#57534E', '#15803D',
 ];
 

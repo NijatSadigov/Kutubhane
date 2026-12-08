@@ -131,8 +131,8 @@ export default function Textbooks() {
             const on = view === v;
             return (
               <button key={v} onClick={() => { setView(v); setOpenSubject(null); }} style={{
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: radius.control, padding: '8px 14px',
                 fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
               }}>{label}</button>
@@ -208,8 +208,8 @@ export default function Textbooks() {
 function GradeChip({ on, children, ...rest }) {
   return (
     <button {...rest} style={{
-      background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-      border: '1px solid ' + (on ? '#082F49' : shell.control),
+      background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+      border: '1px solid ' + (on ? '#0E3159' : shell.control),
       borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 700,
       cursor: 'pointer', fontFamily: font.ui, whiteSpace: 'nowrap',
     }}>{children}</button>
@@ -252,9 +252,9 @@ function SubjectCards({ cards, openSubject, setOpenSubject, onEdit, t }) {
               onClick={() => setOpenSubject(on ? null : c.key)}
               style={{
                 textAlign: 'left', cursor: 'pointer', font: 'inherit',
-                background: on ? '#082F49' : '#fff',
+                background: on ? '#0E3159' : '#fff',
                 color: on ? '#fff' : ink.text,
-                border: '1px solid ' + (on ? '#082F49' : shell.border),
+                border: '1px solid ' + (on ? '#0E3159' : shell.border),
                 borderRadius: radius.card, padding: '14px 16px',
                 display: 'flex', flexDirection: 'column', gap: 6,
               }}
@@ -262,7 +262,7 @@ function SubjectCards({ cards, openSubject, setOpenSubject, onEdit, t }) {
               <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: '-0.01em' }}>
                 {c.label || t('staff.tb.cardNoSubject')}
               </span>
-              <span style={{ fontSize: 12, color: on ? '#BAE6FD' : ink.dim }}>
+              <span style={{ fontSize: 12, color: on ? '#AFD4D4' : ink.dim }}>
                 {t('staff.tb.cardTitles', { n: c.books.length })}
                 {' · '}
                 {t('staff.tb.cardStock', { n: c.stock })}

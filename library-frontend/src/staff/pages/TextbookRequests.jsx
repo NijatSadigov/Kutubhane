@@ -73,8 +73,8 @@ export default function TextbookRequests() {
           const on = filter === k;
           return (
             <button key={k} onClick={() => setFilter(k)} style={{
-              background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-              border: '1px solid ' + (on ? '#082F49' : shell.control),
+              background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+              border: '1px solid ' + (on ? '#0E3159' : shell.control),
               borderRadius: radius.control, padding: '8px 14px',
               fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
             }}>{label}</button>

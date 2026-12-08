@@ -228,8 +228,8 @@ export default function NewTextbookRequest() {
 function chip(on) {
   return {
     display: 'flex', alignItems: 'center',
-    background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-    border: '1px solid ' + (on ? '#082F49' : shell.control),
+    background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+    border: '1px solid ' + (on ? '#0E3159' : shell.control),
     borderRadius: radius.control, padding: '8px 14px',
     fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
   };

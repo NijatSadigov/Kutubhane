@@ -1,12 +1,12 @@
 // My Shelf — screen "02 Student Profile" of the handoff.
 //
 // Transcribed from the prototype's `isProfile` block: the 20px-radius banner
-// with its 84px #E0F2FE strip, the 104px avatar riding -44px over it on a 5px
+// with its 84px #DCECEC strip, the 104px avatar riding -44px over it on a 5px
 // white ring, the pill row and pinned-badge medallions, and the divided stats
-// strip whose cells are 34px serif figures over a 12px #1580B5 note; the badge
+// strip whose cells are 34px serif figures over a 12px #2E6565 note; the badge
 // card with an 84px clip-path medallion, its tier chip hung -8px below and a
 // 6px progress rail for the locked ones; the 12px-radius tab bar; loan cards
-// at 88px cover / 20px gap with a 10px #E0F2FE progress rail; the diary as one
+// at 88px cover / 20px gap with a 10px #DCECEC progress rail; the diary as one
 // card of 48/36/1fr/auto/auto rows under sticky month strips; the 150px want
 // grid; the note cards; and the sidebar's genre mix and year goal.
 
@@ -26,8 +26,8 @@ import { ReservationsTab, RequestsTab } from '../components/BookingTabs';
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
   line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC', surface: '#F1F5F9',
-  tint: '#F0F9FF', sky100: '#E0F2FE', sky200: '#BAE6FD',
-  deep: '#075985', brand: '#1B9DD9', brandHi: '#1580B5',
+  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4',
+  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565',
   coralBg: '#FFF1EE', coralBorder: '#FFD6CF', coralFg: '#B4232A',
   warnBg: '#FEF3C7', warnBorder: '#FDE68A', warnFg: '#92400E',
   noteBg: '#FFFDF5', noteBorder: '#FDE68A',

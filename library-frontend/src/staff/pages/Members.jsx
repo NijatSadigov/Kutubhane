@@ -149,8 +149,8 @@ export default function Members() {
             const on = view === v;
             return (
               <button key={v} onClick={() => { setView(v); setOpenClass(null); }} style={{
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: radius.control, padding: '8px 14px',
                 fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
               }}>{label}</button>
@@ -464,9 +464,9 @@ function ClassCards({ classes, openClass, setOpenClass, selected, setSelected, t
               onClick={() => { setOpenClass(on ? null : c.key); setSelected(null); }}
               style={{
                 textAlign: 'left', cursor: 'pointer', font: 'inherit',
-                background: on ? '#082F49' : '#fff',
+                background: on ? '#0E3159' : '#fff',
                 color: on ? '#fff' : ink.text,
-                border: '1px solid ' + (on ? '#082F49' : shell.border),
+                border: '1px solid ' + (on ? '#0E3159' : shell.border),
                 borderRadius: radius.card, padding: '14px 16px',
                 display: 'flex', flexDirection: 'column', gap: 6,
               }}
@@ -474,7 +474,7 @@ function ClassCards({ classes, openClass, setOpenClass, selected, setSelected, t
               <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.01em' }}>
                 {c.label || t('staff.mem.noClass')}
               </span>
-              <span style={{ fontSize: 12, color: on ? '#BAE6FD' : ink.dim }}>
+              <span style={{ fontSize: 12, color: on ? '#AFD4D4' : ink.dim }}>
                 {t('staff.mem.cardStudents', { n: c.students.length })}
               </span>
               <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>

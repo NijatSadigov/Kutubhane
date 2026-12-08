@@ -17,9 +17,9 @@ import { coverColors, cefrColors } from '../theme';
 /* Literal design values, kept together so they read like the spec. */
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
-  line: '#E2E8F0', line2: '#CBD5E1', wash: '#F1F5F9', tint: '#F0F9FF',
-  sky100: '#E0F2FE', sky200: '#BAE6FD', sky300: '#7DD3FC',
-  deep: '#075985', brand: '#1B9DD9', brandHi: '#1580B5',
+  line: '#E2E8F0', line2: '#CBD5E1', wash: '#F1F5F9', tint: '#F1F8F7',
+  sky100: '#DCECEC', sky200: '#AFD4D4', sky300: '#7FC8C8',
+  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565',
   coralBg: '#FFF1EE', coralFg: '#B4232A', likeBg: '#FFE4E6', likeFg: '#D93A41',
 };
 const SERIF = "'Source Serif 4', Georgia, serif";

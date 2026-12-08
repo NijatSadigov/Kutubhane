@@ -20,8 +20,8 @@ import { Toast } from '../components/primitives';
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
   line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC', surface: '#F1F5F9',
-  tint: '#F0F9FF', sky100: '#E0F2FE', sky200: '#BAE6FD',
-  deep: '#075985', brand: '#1B9DD9', brandHi: '#1580B5',
+  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4',
+  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565',
   okBg: '#DCFCE7', okBorder: '#BBF7D0', okFg: '#166534',
   coralBg: '#FFF1EE', coralFg: '#B4232A',
   goldBg: '#FFFBEB', goldBorder: '#FDE68A', goldFg: '#92400E', gold: '#F59E0B',
@@ -573,7 +573,7 @@ function Sidebar({ detail, t }) {
               }}>
                 <div style={{
                   width: (b.points / top) * 100 + '%', height: '100%',
-                  background: i === 0 ? '#7DD3FC' : C.sky200, borderRadius: 999,
+                  background: i === 0 ? '#7FC8C8' : C.sky200, borderRadius: 999,
                 }} />
               </div>
             </div>

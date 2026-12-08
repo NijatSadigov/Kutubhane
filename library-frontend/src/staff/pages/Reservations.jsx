@@ -242,9 +242,9 @@ function ApproveDialog({ reservation, onClose, onDone, say }) {
                 const on = days === n;
                 return (
                   <button key={n} onClick={() => setDays(n)} style={{
-                    background: on ? '#082F49' : '#fff',
+                    background: on ? '#0E3159' : '#fff',
                     color: on ? '#fff' : ink.body,
-                    border: '1px solid ' + (on ? '#082F49' : shell.control),
+                    border: '1px solid ' + (on ? '#0E3159' : shell.control),
                     borderRadius: radius.control, padding: '7px 13px',
                     fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
                   }}>{t('staff.desk.nDays', { n })}</button>

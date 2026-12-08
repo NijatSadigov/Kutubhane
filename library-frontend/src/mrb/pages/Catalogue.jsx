@@ -5,7 +5,7 @@
 // label flanking a Source Serif 38/600 title, the 12px-radius white scope
 // switch with its count pills and hint line beneath, the filter panel as a
 // 260px white card (search row on #F8FAFC, the "available at my library"
-// switch on #F0F9FF/#BAE6FD, 12px/700/0.08em group labels, 999px chips at
+// switch on #F1F8F7/#AFD4D4, 12px/700/0.08em group labels, 999px chips at
 // 5px 12px, genre rows with an 18px check box and an 8px square swatch), the
 // 36px filter/sort bar, and the 180px card grid at 28px/22px with its 19px
 // serif cover title, 10px absolute badges, plain-text availability line and
@@ -27,8 +27,8 @@ import ReserveDialog from '../components/ReserveDialog';
 const C = {
   ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
   line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC',
-  tint: '#F0F9FF', sky100: '#E0F2FE', sky200: '#BAE6FD',
-  deep: '#075985', brand: '#1B9DD9', brandHi: '#1580B5',
+  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4',
+  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565',
   okBg: '#DCFCE7', okFg: '#166534', coralFg: '#B4232A',
 };
 const SERIF = "'Source Serif 4', Georgia, serif";

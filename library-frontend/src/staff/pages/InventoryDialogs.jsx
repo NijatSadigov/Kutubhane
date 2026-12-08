@@ -6,7 +6,7 @@
 // always let a librarian manage copies, swap a cover, attach an e-book and
 // import a spreadsheet, and dropping those in the migration would be a
 // regression. They are built in the staff design system's language: 16px
-// modal over a #082F49 55% scrim, 13px controls on #CBD5E1 borders.
+// modal over a #0E3159 55% scrim, 13px controls on #CBD5E1 borders.
 
 import { useEffect, useState } from 'react';
 import api, { assetUrl } from '../../api/axios';
@@ -163,7 +163,7 @@ export function EditTitle({ book, t, say, onClose, onSaved }) {
 
       {book.ebook_url ? (
         <a href={assetUrl(book.ebook_url)} target="_blank" rel="noreferrer"
-          style={{ fontSize: 13, fontWeight: 700, color: '#075985' }}>
+          style={{ fontSize: 13, fontWeight: 700, color: '#0E3159' }}>
           {t('staff.inv.openEbook')} →
         </a>
       ) : null}

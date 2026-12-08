@@ -89,8 +89,8 @@ export default function Loans() {
             return (
               <button key={k} onClick={() => setView(k)} style={{
                 display: 'flex', alignItems: 'center', gap: 8,
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: radius.control, padding: '8px 14px',
                 fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
               }}>
@@ -172,8 +172,8 @@ export default function Loans() {
                     aria-label={t('staff.overdue.select')} aria-pressed={on}
                     style={{
                       width: 18, height: 18, borderRadius: radius.check,
-                      border: '1.5px solid ' + (on ? '#1B9DD9' : shell.control),
-                      background: on ? '#1B9DD9' : '#fff', color: '#fff',
+                      border: '1.5px solid ' + (on ? '#397D7D' : shell.control),
+                      background: on ? '#397D7D' : '#fff', color: '#fff',
                       fontSize: 11, fontWeight: 800, cursor: 'pointer', padding: 0,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                     }}

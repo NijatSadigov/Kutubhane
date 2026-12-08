@@ -111,8 +111,8 @@ export default function Projects() {
             const on = status === v;
             return (
               <button key={v} onClick={() => { setStatus(v); setOpen(null); }} style={{
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 700,
                 cursor: 'pointer', fontFamily: font.ui, whiteSpace: 'nowrap',
               }}>{label}</button>
@@ -192,8 +192,8 @@ function ProjectCard({ project: p, on, onOpen, t }) {
   return (
     <button onClick={onOpen} style={{
       textAlign: 'left', cursor: 'pointer', font: 'inherit',
-      background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.text,
-      border: '1px solid ' + (on ? '#082F49' : shell.border),
+      background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.text,
+      border: '1px solid ' + (on ? '#0E3159' : shell.border),
       borderRadius: radius.card, padding: '14px 16px',
       display: 'flex', flexDirection: 'column', gap: 8,
     }}>
@@ -201,7 +201,7 @@ function ProjectCard({ project: p, on, onOpen, t }) {
         <Pill colors={pill(STATUS_PILL[p.status] || 'neutral')}>
           {t('staff.pr.status.' + p.status)}
         </Pill>
-        <span style={{ fontSize: 11, color: on ? '#BAE6FD' : ink.dim, fontWeight: 700 }}>
+        <span style={{ fontSize: 11, color: on ? '#AFD4D4' : ink.dim, fontWeight: 700 }}>
           {t('staff.pr.kind.' + p.kind)}
         </span>
       </span>
@@ -209,7 +209,7 @@ function ProjectCard({ project: p, on, onOpen, t }) {
       <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.01em' }}>{p.title}</span>
 
       {(p.starts_on || p.ends_on) && (
-        <span style={{ fontSize: 11, color: on ? '#BAE6FD' : ink.dim }}>
+        <span style={{ fontSize: 11, color: on ? '#AFD4D4' : ink.dim }}>
           {[p.starts_on && fmtDate(p.starts_on), p.ends_on && fmtDate(p.ends_on)]
             .filter(Boolean).join(' — ')}
         </span>
@@ -229,17 +229,17 @@ function ProjectCard({ project: p, on, onOpen, t }) {
           }}>
             <span style={{
               display: 'block', height: '100%', width: `${p.percent}%`,
-              background: p.percent >= 100 ? '#15803D' : '#1B9DD9',
+              background: p.percent >= 100 ? '#15803D' : '#397D7D',
             }} />
           </span>
         </span>
       ) : (
-        <span style={{ fontSize: 12, color: on ? '#BAE6FD' : ink.dim }}>
+        <span style={{ fontSize: 12, color: on ? '#AFD4D4' : ink.dim }}>
           {t('staff.pr.noGoal')}
         </span>
       )}
 
-      <span style={{ fontSize: 11, color: on ? '#BAE6FD' : ink.dim }}>
+      <span style={{ fontSize: 11, color: on ? '#AFD4D4' : ink.dim }}>
         {[
           t('staff.pr.nUpdates', { n: p.update_count }),
           // Only when it has one: a book drive saying "0 books" would read as
@@ -341,7 +341,7 @@ function ProjectPanel({ projectId, t, say, onClose, onChanged }) {
               <div key={s.classroom_id} style={{
                 display: 'flex', alignItems: 'center', gap: 10,
                 fontSize: 13, padding: '6px 10px',
-                background: i === 0 ? '#F0F9FF' : 'transparent',
+                background: i === 0 ? '#F1F8F7' : 'transparent',
                 borderRadius: radius.control,
               }}>
                 <span style={{ width: 22, color: ink.dim, fontWeight: 700 }}>{i + 1}</span>
@@ -653,13 +653,13 @@ function Cover({ book, h, ring }) {
   const src = book.cover_url;
   const common = {
     width: '100%', height: h, borderRadius: 6, objectFit: 'cover',
-    border: ring ? '2px solid #082F49' : '1px solid ' + shell.border,
+    border: ring ? '2px solid #0E3159' : '1px solid ' + shell.border,
     display: 'block',
   };
   if (src) return <img src={src} alt="" style={common} />;
   return (
     <span style={{
-      ...common, background: '#0C4A6E', color: '#fff',
+      ...common, background: '#1B4D6A', color: '#fff',
       fontSize: 9, fontWeight: 700, padding: 6,
       display: 'flex', alignItems: 'flex-end', overflow: 'hidden',
     }}>{book.title}</span>
@@ -943,8 +943,8 @@ function Suggestions({ project: p, t, say, onChanged }) {
             const on = status === s;
             return (
               <button key={s} onClick={() => setStatus(s)} style={{
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 700,
                 cursor: 'pointer', fontFamily: font.ui,
               }}>{t('staff.pr.sug.' + s)}</button>
@@ -1155,8 +1155,8 @@ export function NewProject() {
               const on = form.kind === k;
               return (
                 <button key={k} onClick={() => setForm({ ...form, kind: k })} style={{
-                  background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                  border: '1px solid ' + (on ? '#082F49' : shell.control),
+                  background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                  border: '1px solid ' + (on ? '#0E3159' : shell.control),
                   borderRadius: radius.control, padding: '7px 13px',
                   fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
                 }}>{t('staff.pr.kind.' + k)}</button>
@@ -1286,8 +1286,8 @@ function AudienceFields({ value, onChange, isAdmin, branches, rooms, schools, t 
           return (
             <button key={v} type="button" onClick={() => onChange({ ...value, audience: v })}
               style={{
-                background: on ? '#082F49' : '#fff', color: on ? '#fff' : ink.body,
-                border: '1px solid ' + (on ? '#082F49' : shell.control),
+                background: on ? '#0E3159' : '#fff', color: on ? '#fff' : ink.body,
+                border: '1px solid ' + (on ? '#0E3159' : shell.control),
                 borderRadius: radius.control, padding: '7px 13px',
                 fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: font.ui,
               }}>{label}</button>
