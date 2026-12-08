@@ -74,6 +74,7 @@ jobs:
           go build -trimpath -ldflags="-s -w" -o ../out/resetpassword ./cmd/resetpassword
           go build -trimpath -ldflags="-s -w" -o ../out/namesplit ./cmd/namesplit
           go build -trimpath -ldflags="-s -w" -o ../out/classfix ./cmd/classfix
+          go build -trimpath -ldflags="-s -w" -o ../out/seeddemo ./cmd/seeddemo
 
       - name: Package
         run: |

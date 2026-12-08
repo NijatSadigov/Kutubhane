@@ -15,6 +15,16 @@
       "port": 8000
     },
     {
+      "name": "rehearsal-backend",
+      "runtimeExecutable": "go",
+      "runtimeArgs": ["run", "."],
+      "cwd": "school-library-system",
+      "env": {
+        "DATABASE_DSN": "host=localhost user=postgres password=2334 dbname=kutubhane_rehearsal port=5432 sslmode=disable"
+      },
+      "port": 8000
+    },
+    {
       "name": "deployed-shape",
       "runtimeExecutable": "go",
       "runtimeArgs": ["run", "."],
