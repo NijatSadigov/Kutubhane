@@ -45,6 +45,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -169,6 +170,7 @@ func main() {
 			{"the calendar and the curriculum", s.seedCalendar},
 			{"the shelf's own lists", s.seedBranchLists},
 			{"classrooms", s.seedClassrooms},
+			{"the staff the desk is run from", s.seedStaff},
 			{"teachers", s.seedTeachers},
 			{"students", s.seedStudents},
 			{"the catalogue", s.seedCatalogue},
@@ -246,15 +248,19 @@ func (s *seeder) report() {
 		return
 	}
 
+	// Every label here is Azerbaijani, and %-*s pads to a count of bytes:
+	// "kitabxanaçı" is eleven characters and thirteen bytes, so a width taken
+	// from len() indents the pure-ASCII rows two spaces too far.
 	width := 0
 	for _, k := range s.order {
-		if len(k) > width {
-			width = len(k)
+		if n := utf8.RuneCountInString(k); n > width {
+			width = n
 		}
 	}
 	lines := make([]string, 0, len(s.order))
 	for _, k := range s.order {
-		lines = append(lines, fmt.Sprintf("  %-*s  %d", width, k, s.counts[k]))
+		pad := strings.Repeat(" ", width-utf8.RuneCountInString(k))
+		lines = append(lines, fmt.Sprintf("  %s%s  %d", k, pad, s.counts[k]))
 	}
 	sort.Strings(lines)
 	fmt.Println(strings.Join(lines, "\n"))

@@ -18,3 +18,8 @@ library-frontend/dist/
 .vscode/
 .idea/
 .DS_Store
+
+# The presentation sheet lists every demo account and the password they share.
+# It is generated from the database, not written by hand, and a password sheet
+# in a repository outlives the demo it was made for.
+notes/demo-veraqi.md

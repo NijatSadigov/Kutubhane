@@ -229,3 +229,18 @@ var movementNotes = []string{
 	"İki nüsxənin cildi zədələnib, təmirə göndərilir.",
 	"Yarımil sonunda geri qaytarıldı.",
 }
+
+// The two accounts the desk itself is run from.
+//
+// Their addresses are their jobs rather than their names, which is the
+// opposite of how a teacher's address is built. These are the accounts a
+// presentation is driven from, typed into a login box in front of a room, and
+// "kitabxanaci@" is rememberable in a way that a name folded to ASCII is not.
+// The names behind them are still real people's names, so the screens show a
+// librarian rather than a job title.
+var demoStaff = []struct {
+	Local, Given, Surname, Role, Label string
+}{
+	{"kitabxanaci", "Könül", "Rəhimova", "librarian", "kitabxanaçı"},
+	{"mudir", "Fərid", "Nəcəfov", "manager", "məktəb rəhbəri"},
+}

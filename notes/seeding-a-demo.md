@@ -85,7 +85,8 @@ go run ./cmd/seeddemo -books tools/demo-books.json -apply
 | `-apply` | actually write |
 
 What it makes: the dərs ili and the ten subjects, ten classrooms (5-A through
-11-A), eight teachers wired to the classes they take, the register, the
+11-A), a librarian and a school head to run the staff side from, eight
+teachers wired to the classes they take, the register, the
 catalogue with copies and conditions, a year of circulation, reviews with
 replies and votes, shelves and reading goals, three projects — one of them the
 reading campaign readers see under Müsabiqələr — and the dərslik system with
@@ -104,6 +105,23 @@ Two consequences of being re-runnable worth knowing:
   To re-import a title properly, delete the holding first.
 * It never touches an account that already exists — not the password, not the
   role, not the name. The accounts a school was handed are not the seeder's.
+
+### The two staff accounts
+
+`kitabxanaci@hedef.edu.az` and `mudir@hedef.edu.az`, on the same shared
+password as everyone else. They exist because without them a demo cannot reach
+the staff side at all: Kataloq, issuing and returns are gated to a librarian
+and the school screens to a manager, so the only way in was a real account the
+school was handed — whose password the seeder does not know and must not
+change.
+
+Their addresses are their jobs rather than their names, unlike a teacher's.
+These are the two typed into a login box in front of a room.
+
+If either address is already taken by an account with a different role, the
+seeder leaves it alone and says so rather than attaching a profile for a role
+the account does not hold — which would put a screen in the rail that the API
+then refuses.
 
 ### Quizzes are deliberately left empty
 
@@ -174,3 +192,10 @@ first two and carries the explanation.
 Every account it created shares one password, which is the point and is also
 why it must not survive contact with a real school. `cmd/resetpassword` changes
 one account; there is no bulk form, deliberately.
+
+`notes/demo-veraqi.md` is the presentation sheet that comes out of all this:
+the accounts, which screen each one lands on, and a running order, in
+Azerbaijani because it is read aloud rather than read by us. It is **not
+checked in** — see .gitignore. It is a list of working logins for a live
+deployment, and that is not a thing to keep in a repository, where it would
+outlive the demo it was made for.

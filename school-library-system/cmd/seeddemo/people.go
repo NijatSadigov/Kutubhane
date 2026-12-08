@@ -177,6 +177,86 @@ func (s *seeder) seedClassrooms() error {
 	return nil
 }
 
+/* ----------------------------------------------------------- the staff */
+
+// seedStaff makes the two accounts the staff side is run from.
+//
+// Without them a demo cannot reach that side at all. Kataloq, issuing and
+// returns are gated to a librarian (BRANCH_DESK in the front end's nav table),
+// and the school screens to a manager, so the only accounts that open them are
+// the real ones a school was handed by hand — and those have a password the
+// seeder does not know and must not change.
+//
+// The profile matters as much as the role. A user row saying "librarian" with
+// no row in librarians passes the IsLibrarian gate and then 403s on every
+// branch-scoped endpoint behind it, because each one asks for the caller's
+// librarian profile to find the branch. That looks like a broken deployment
+// rather than a missing row, which is exactly the wrong thing to be debugging
+// ten minutes before a presentation.
+func (s *seeder) seedStaff() error {
+	for _, m := range demoStaff {
+		name, surname := models.ComposeName(m.Given, m.Surname)
+		email := m.Local + "@" + s.opt.domain
+
+		user, fresh, err := s.ensureUser(email, m.Role, name, surname)
+		if err != nil {
+			return err
+		}
+		if fresh {
+			s.made(m.Label, 1)
+		}
+
+		// The address was already in use by somebody else's account.
+		// ensureUser leaves that account exactly as it is, including its role,
+		// so attaching a librarian profile here would be a profile for a role
+		// it does not hold — a screen the rail offers and the API refuses.
+		// Say so and move on; nothing else in the seeder depends on these two.
+		if user.Role != m.Role {
+			fmt.Printf("  %s is already a %s account — left alone, no %s profile made\n",
+				email, user.Role, m.Role)
+			continue
+		}
+
+		switch m.Role {
+		case "librarian":
+			var lib models.Librarian
+			err = s.tx.Where("user_id = ?", user.ID).First(&lib).Error
+			if err == gorm.ErrRecordNotFound {
+				lib = models.Librarian{
+					UserID:   user.ID,
+					Name:     name,
+					Surname:  surname,
+					BranchID: s.branch.ID,
+					SchoolID: s.school.ID,
+				}
+				if err := s.tx.Create(&lib).Error; err != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			}
+
+		case "manager":
+			var mgr models.Manager
+			err = s.tx.Where("user_id = ?", user.ID).First(&mgr).Error
+			if err == gorm.ErrRecordNotFound {
+				mgr = models.Manager{
+					UserID:   user.ID,
+					Name:     name,
+					Surname:  surname,
+					SchoolID: s.school.ID,
+				}
+				if err := s.tx.Create(&mgr).Error; err != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 /* -------------------------------------------------------- the teachers */
 
 func (s *seeder) seedTeachers() error {
