@@ -36,9 +36,32 @@ Only the title is required. Rows without one are listed by row number and left
 out — see the comment at `catalog.ErrNoTitle` for why an untitled book must not
 be created.
 
-`tools/demo-books.json` is checked in as a worked example and a fallback: 21
-real titles, Azerbaijani and world literature, with authors, publishers, ISBNs,
-CEFR levels and genres.
+It does three things that are more than copying cells across, each reported
+when it fires:
+
+* **Columns with nowhere to go are written into the holding's notes**, labelled
+  — the year group a book was bought for, the series it belongs to. A holding
+  has no column for either and adding one is a migration, an API change and a
+  form field. See `EXTRA_HEADERS`.
+* **A genre cell naming several** — `Hekayə, Uşaq ədəbiyyatı` — is split: the
+  first is the genre, the second the topic, the rest are noted. They are
+  different columns in the catalogue and one cell means both.
+* **An ISBN two rows share is removed from both.** `catalog.Resolve` matches on
+  ISBN before anything else, so leaving it files those rows as one book with
+  several copies. The first real spreadsheet had three volumes of an
+  illustrated Dədə Qorqud carrying one code between them.
+
+| flag | |
+|---|---|
+| `--sheet` | which sheet; the first one by default |
+| `--copies` | copies to assume for a row that does not say; default 2 |
+| `--call-no PREFIX` | build call numbers for rows that have none, as `PREFIX-<grade>-<nnn>`. Off by default: a call number is the library's own shelving decision, not a fact about the book. |
+| `--keep-duplicate-isbns` | leave a shared ISBN alone, when the rows really are one book |
+
+`tools/demo-books.json` is checked in as a worked example and a fallback: 20
+titles, Azerbaijani and world literature, with authors, publishers, ISBNs,
+CEFR levels and genres. `tools/ayin-kitablari.json` is the real one: 120 books
+from XAN Nəşriyyatı, twelve for each year group from the 2nd to the 11th.
 
 ## 2. The school
 
@@ -122,6 +145,29 @@ pg_restore -d kutubhane_rehearsal --no-owner --no-privileges the-backup.dump
 exactly that database, so the dev front end at :5180 shows the rehearsal rather
 than your own dev data. `cmd/resetpassword` against the same DSN gets you into
 an account whose password you do not know — in the copy only.
+
+Stop that backend before dropping the database to restore it again. Postgres
+refuses to drop a database something is connected to, and a `DROP` whose output
+you did not read looks exactly like a rehearsal that found nothing to do.
+
+### What the rehearsal is actually for
+
+It is not a formality. Importing 120 books on top of a catalogue of 20 turned
+up three faults in `cmd/seeddemo` that a catalogue of 20 had hidden, all of
+them the same shape — a step that shares a factor with the thing it is
+stepping through, so the walk visits a fraction of it over and over:
+
+* a step of 5 over a register of 180 gave 36 children every book in the
+  school, three and four apiece, and the other 144 nothing;
+* walking the shelf in order lent out one unbroken run of it, so the
+  catalogue showed the first 45 titles with every copy gone and the last 95
+  untouched;
+* an issue-date spread of three weeks against a fortnight's loan put a third
+  of the shelf overdue by accident, in a band the design does not colour.
+
+None of these is visible at seventeen loans. All three are the first thing you
+see at a hundred. `coprimeStride` in `circulation.go` is the answer to the
+first two and carries the explanation.
 
 ## Afterwards
 

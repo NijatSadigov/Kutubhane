@@ -42,9 +42,22 @@ func (s *seeder) seedCirculation() error {
 		}
 	}
 
+	// The reservation queue below takes its copies from the far end of the
+	// free list so an approved hold and an active loan never fight over the
+	// same copy. That only holds while the loans come off the front, so the
+	// tail it will want is set aside here and the loans stride across the
+	// rest.
+	// Sized from the loan count the shelf could support rather than the one
+	// it ends up with, since that is the larger of the two and this has to be
+	// decided before the cap below is known.
+	lendable := free
+	if holdBack := reservationTarget(len(s.copies) * activeShareNum / activeShareDen); len(lendable) > holdBack {
+		lendable = lendable[:len(lendable)-holdBack]
+	}
+
 	wantActive := len(s.copies) * activeShareNum / activeShareDen
-	if wantActive > len(free) {
-		wantActive = len(free)
+	if wantActive > len(lendable) {
+		wantActive = len(lendable)
 	}
 	if wantActive > len(s.students) {
 		// Nobody holds two books in this demo. Readers who borrow more than
@@ -63,12 +76,46 @@ func (s *seeder) seedCirculation() error {
 	now := time.Now()
 	made := 0
 	for i := int(haveActive); i < wantActive; i++ {
-		cp := free[i%len(free)]
-		student := s.students[(i*5+1)%len(s.students)]
+		// Which copy. Strided, for the same reason the reader is: walking the
+		// shelf in order lends out one unbroken run of it, so the catalogue
+		// showed the first forty-five titles with every copy gone and the
+		// last ninety-five with nothing out at all — a column headed
+		// "mövcudluq" saying the library had been robbed front to back.
+		cp := lendable[(i*coprimeStride(len(lendable)))%len(lendable)]
 
-		// Spread the issue dates back over three weeks so the desk's "out
-		// today" and the loan ages are not all the same.
-		issued := now.AddDate(0, 0, -(2 + i*3%21))
+		// One loan each, which is what the cap above is for: wantActive is
+		// held down to the size of the register so nobody ends up holding
+		// two. A stride rather than plain order so the books that are out are
+		// spread over the whole register instead of filling the first six
+		// classes and leaving the last four with nobody holding anything.
+		//
+		// It used to step by five, and five shares a factor with a register
+		// of 180 — so the walk reached 36 children and handed those 36 three
+		// and four books apiece while the other 144 showed nothing at all.
+		// Invisible at seventeen loans; the first thing on the desk screen at
+		// a hundred.
+		student := s.students[(i*coprimeStride(len(s.students))+1)%len(s.students)]
+
+		// Spread the issue dates back so the desk's "out today" and the loan
+		// ages are not all the same — but never further back than the loan
+		// period, or the loan comes out overdue by accident instead of by the
+		// rule below.
+		//
+		// This was a spread of three weeks against a fortnight's loan. With
+		// seventeen loans it was nearly invisible; with a hundred it put a
+		// third of the shelf overdue in a band the design does not colour,
+		// and the cohort issued exactly loanDays ago fell due at the moment
+		// the seeder ran and went overdue a second later. A catalogue six
+		// times bigger is what made it show.
+		//
+		// The step is 1 rather than a stride: a stride has to be coprime to
+		// the spread or it visits a handful of the days over and over, and
+		// the spread here is whatever the branch set its loan period to.
+		spread := s.loanDays() - 2
+		if spread < 1 {
+			spread = 1
+		}
+		issued := now.AddDate(0, 0, -(i % spread))
 		due := issued.AddDate(0, 0, s.loanDays())
 
 		// Every fifth loan is overdue, and the amount by which it is overdue
@@ -264,10 +311,7 @@ func (s *seeder) seedReservations(free []models.BookCopy, activeCount int) error
 
 	// A queue roughly a sixth the size of the loan desk. Enough to look like a
 	// working library, not so much that it reads as a backlog.
-	want := activeCount / 6
-	if want < 4 {
-		want = 4
-	}
+	want := reservationTarget(activeCount)
 
 	now := time.Now()
 	made := 0
@@ -350,6 +394,42 @@ func (s *seeder) seedBookRequests() error {
 
 // loanDays is how long this branch lends a book for, with a fallback for a
 // branch whose settings were never filled in.
+// reservationTarget is how many holds the queue should be carrying for a given
+// number of loans out. Both halves of the circulation stage need the same
+// answer: the reservations are taken from the tail of the free list, and the
+// loans have to leave exactly that much of it alone.
+func reservationTarget(activeCount int) int {
+	if n := activeCount / 6; n > 4 {
+		return n
+	}
+	return 4
+}
+
+// coprimeStride picks a step that walks a list of n entries without repeating
+// one until it has visited them all. A step sharing a factor with n visits
+// only n/gcd of them and then goes round again, which is the trap this file
+// has now fallen into twice: a step of five over a register of 180 put every
+// book in the school in the hands of a fifth of the children, and an appetite
+// list 30 long against 30 surnames made every heavy reader a Nəbiyev.
+//
+// The register's size is -students times the number of classes, so it is not
+// known here and the step cannot be a constant chosen once by hand.
+func coprimeStride(n int) int {
+	for _, step := range []int{7, 11, 13, 17, 19, 23, 29, 31} {
+		if n > step && gcd(step, n) == 1 {
+			return step
+		}
+	}
+	return 1
+}
+
+func gcd(a, b int) int {
+	for b != 0 {
+		a, b = b, a%b
+	}
+	return a
+}
+
 func (s *seeder) loanDays() int {
 	if s.branch.DefaultLoanDays > 0 {
 		return s.branch.DefaultLoanDays
