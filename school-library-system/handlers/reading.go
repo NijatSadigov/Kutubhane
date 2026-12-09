@@ -171,6 +171,7 @@ func GetStudentReading(c *fiber.Ctx) error {
 	var loans []models.Loan
 	database.DB.
 		Preload("BookCopy.Book.Genre").Preload("BookCopy.Book.CatalogEdition.Work.Genre").
+		Preload("BookCopy.Book.Author").
 		Preload("Status").
 		Where("student_id = ?", studentID).
 		Find(&loans)
@@ -298,16 +299,53 @@ func GetStudentReading(c *fiber.Ctx) error {
 		speed = speedPages / speedDays
 	}
 
+	// Which book each entry is about.
+	//
+	// The entry itself only knows its loan, so the diary screen was printing
+	// "reached page 205" as the heading of every row and the reader had no way
+	// to tell one book from another — the screen asks for book_title, author
+	// and edition_id, and this is where they come from. The loans are already
+	// loaded and in hand, so this is a map rather than a second query.
+	type bookRef struct {
+		title     string
+		author    string
+		editionID *uint
+	}
+	refs := map[uint]bookRef{}
+	for _, l := range loans {
+		refs[l.ID] = bookRef{
+			title:     l.BookCopy.Book.Title,
+			author:    l.BookCopy.Book.Author.Name,
+			editionID: l.BookCopy.Book.EditionID,
+		}
+	}
+
 	type LogDTO struct {
 		ID        uint      `json:"id"`
 		LoanID    uint      `json:"loan_id"`
 		Page      int       `json:"page"`
 		Note      string    `json:"note"`
 		CreatedAt time.Time `json:"created_at"`
+		BookTitle string    `json:"book_title"`
+		Author    string    `json:"author"`
+		// A pointer, so a holding with no catalogue edition behind it sends
+		// null rather than 0 — the row checks for it before making itself
+		// clickable, and /app/book/0 is a page that does not exist.
+		EditionID *uint `json:"edition_id"`
 	}
 	logDTOs := []LogDTO{}
 	for _, lg := range logs {
-		logDTOs = append(logDTOs, LogDTO{lg.ID, lg.LoanID, lg.Page, lg.Note, lg.CreatedAt})
+		r := refs[lg.LoanID]
+		logDTOs = append(logDTOs, LogDTO{
+			ID:        lg.ID,
+			LoanID:    lg.LoanID,
+			Page:      lg.Page,
+			Note:      lg.Note,
+			CreatedAt: lg.CreatedAt,
+			BookTitle: r.title,
+			Author:    r.author,
+			EditionID: r.editionID,
+		})
 	}
 
 	return c.JSON(fiber.Map{

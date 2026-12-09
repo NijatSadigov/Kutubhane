@@ -481,6 +481,7 @@ function CurrentlyReading({ loans, t, nav, say, reload }) {
 function LoanCard({ loan, t, nav, say, reload }) {
   const [logging, setLogging] = useState(false);
   const [page, setPage] = useState('');
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
   const total = loan.page_count || 0;
@@ -502,8 +503,13 @@ function LoanCard({ loan, t, nav, say, reload }) {
     if (total > 0 && n > total) { say(t('mrb.shelf.pageTooHigh', { n: total })); return; }
     setBusy(true);
     try {
-      await api.post('/reading-log', { loan_id: loan.id, page: n });
-      setPage(''); setLogging(false);
+      // The note travels with the page, because they are one diary entry.
+      // It was missing here for a long time: the entry carried a note, the
+      // diary printed it, the book page offered a box for it — and this card,
+      // which is where a reader actually logs their pages, did not. So the
+      // notes column was empty for everybody who never opened a book page.
+      await api.post('/reading-log', { loan_id: loan.id, page: n, note: note.trim() });
+      setPage(''); setNote(''); setLogging(false);
       say(t('mrb.shelf.logged'));
       reload();
     } catch { say(t('msg.opFailed')); }
@@ -596,11 +602,24 @@ function LoanCard({ loan, t, nav, say, reload }) {
                 fontSize: 14, outline: 'none', fontFamily: 'inherit',
               }}
             />
+            {/* Optional, and it has to look optional: a diary nobody can face
+                filling in is a diary that stops being filled in. It takes the
+                remaining width so it reads as the open-ended half of the row,
+                and wraps underneath on a phone. */}
+            <input
+              value={note} onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
+              placeholder={t('mrb.diaryNotePlaceholder')}
+              style={{
+                flex: '1 1 160px', minWidth: 0, border: '1px solid ' + C.sky200, borderRadius: 8,
+                padding: '7px 10px', fontSize: 14, outline: 'none', fontFamily: 'inherit',
+              }}
+            />
             <button onClick={save} disabled={busy} style={{
               background: C.brand, color: '#fff', border: 0, borderRadius: 8, padding: '8px 14px',
               fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
             }}>{t('common.save')}</button>
-            <button onClick={() => setLogging(false)} style={{
+            <button onClick={() => { setPage(''); setNote(''); setLogging(false); }} style={{
               background: 'none', color: C.body, border: 0, padding: '8px 10px',
               fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
             }}>{t('common.cancel')}</button>
