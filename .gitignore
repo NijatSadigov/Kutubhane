@@ -23,3 +23,8 @@ library-frontend/dist/
 # It is generated from the database, not written by hand, and a password sheet
 # in a repository outlives the demo it was made for.
 notes/demo-veraqi.md
+
+# Converted covers and the SQL that points editions at them are build output of
+# tools/cover-import, regenerated from the source images on demand. The images
+# themselves belong to their publishers and are not ours to redistribute.
+tools/cover-import/out/

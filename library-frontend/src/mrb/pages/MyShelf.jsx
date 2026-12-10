@@ -671,10 +671,22 @@ function DiaryHistory({ logs, t, nav }) {
                 <div style={{
                   fontFamily: SERIF, fontSize: 24, fontWeight: 700, color: C.ink, textAlign: 'center',
                 }}>{new Date(l.created_at).getDate()}</div>
-                <span style={{
-                  width: 36, aspectRatio: '2/3', background: bg, borderRadius: 3,
-                  boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
-                }} />
+                {/* The real cover where there is one, the generated colour
+                    where there is not — the same pair of cases the catalogue
+                    and the loan cards draw, so one row of the diary does not
+                    end up the only place in the app still showing a block for
+                    a book whose cover we have. */}
+                {l.cover_url ? (
+                  <img src={assetUrl(l.cover_url)} alt="" style={{
+                    width: 36, aspectRatio: '2/3', objectFit: 'cover', borderRadius: 3,
+                    display: 'block', boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
+                  }} />
+                ) : (
+                  <span style={{
+                    width: 36, aspectRatio: '2/3', background: bg, borderRadius: 3,
+                    boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
+                  }} />
+                )}
                 <button
                   onClick={() => l.edition_id && nav(`/app/book/${l.edition_id}`)}
                   style={{

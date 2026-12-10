@@ -1148,6 +1148,18 @@ func GetMyLibrary(c *fiber.Ctx) error {
 		ReturnDate  *time.Time `json:"return_date"`
 		Status      string     `json:"status"`      // Display name, librarian-editable
 		StatusCode  string     `json:"status_code"` // Fixed code the UI can branch on
+
+		// The cover, and the edition it belongs to.
+		//
+		// Neither was here, and the card in Mənim rəfim asks for both: it
+		// draws assetUrl(loan.cover_url) when there is one and a generated
+		// block when there is not, and it only becomes clickable when it
+		// knows the edition. With the fields absent the answer was always
+		// "no cover, not clickable" — so a reader's own shelf stayed
+		// generated blocks even for the books whose covers the catalogue
+		// two screens away was showing.
+		CoverURL  string `json:"cover_url"`
+		EditionID *uint  `json:"edition_id"`
 	}
 
 	// Furthest logged page per loan, for progress bars.
@@ -1180,6 +1192,8 @@ func GetMyLibrary(c *fiber.Ctx) error {
 		genre := "Uncategorized"
 		pages := 0
 
+		cover := ""
+		var editionID *uint
 		if l.BookCopy.Book.ID != 0 {
 			title = l.BookCopy.Book.Title
 			pages = l.BookCopy.Book.PageCount
@@ -1187,6 +1201,15 @@ func GetMyLibrary(c *fiber.Ctx) error {
 				author = l.BookCopy.Book.Author.Name
 			}
 			genre = bookGenreName(l.BookCopy.Book)
+			// The holding first, then the shared edition behind it — the same
+			// order Book's AfterFind and handlers/browse.go use, so one
+			// upload against an edition shows up on every screen rather than
+			// only the ones that happen to read it.
+			cover = l.BookCopy.Book.CoverURL
+			if cover == "" {
+				cover = l.BookCopy.Book.CatalogEdition.CoverURL
+			}
+			editionID = l.BookCopy.Book.EditionID
 		}
 
 		statusName := "Unknown"
@@ -1213,6 +1236,8 @@ func GetMyLibrary(c *fiber.Ctx) error {
 			ReturnDate:  l.ReturnDate,
 			Status:      statusName,
 			StatusCode:  statusCode,
+			CoverURL:    cover,
+			EditionID:   editionID,
 		})
 	}
 

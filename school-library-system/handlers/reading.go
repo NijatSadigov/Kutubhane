@@ -340,13 +340,21 @@ func GetStudentReading(c *fiber.Ctx) error {
 		title     string
 		author    string
 		editionID *uint
+		cover     string
 	}
 	refs := map[uint]bookRef{}
 	for _, l := range loans {
+		// Holding first, then the shared edition behind it — the same order
+		// Book's AfterFind and handlers/browse.go use.
+		cover := l.BookCopy.Book.CoverURL
+		if cover == "" {
+			cover = l.BookCopy.Book.CatalogEdition.CoverURL
+		}
 		refs[l.ID] = bookRef{
 			title:     l.BookCopy.Book.Title,
 			author:    l.BookCopy.Book.Author.Name,
 			editionID: l.BookCopy.Book.EditionID,
+			cover:     cover,
 		}
 	}
 
@@ -361,7 +369,8 @@ func GetStudentReading(c *fiber.Ctx) error {
 		// A pointer, so a holding with no catalogue edition behind it sends
 		// null rather than 0 — the row checks for it before making itself
 		// clickable, and /app/book/0 is a page that does not exist.
-		EditionID *uint `json:"edition_id"`
+		EditionID *uint  `json:"edition_id"`
+		CoverURL  string `json:"cover_url"`
 	}
 	logDTOs := []LogDTO{}
 	for _, lg := range logs {
@@ -375,6 +384,7 @@ func GetStudentReading(c *fiber.Ctx) error {
 			BookTitle: r.title,
 			Author:    r.author,
 			EditionID: r.editionID,
+			CoverURL:  r.cover,
 		})
 	}
 
