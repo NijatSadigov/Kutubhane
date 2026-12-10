@@ -527,8 +527,12 @@ function BookCard({ book, onOpen, say, t, reload, guest }) {
               fontFamily: SERIF, fontWeight: 700, fontSize: 19, lineHeight: 1.1,
               textWrap: 'balance', paddingRight: 28, overflow: 'hidden',
             }}>{book.title}</div>
+            {/* Clears the favourite star now sitting in this corner, so a
+                long name like ANTOINE DE SAINT-EXUPÉRY stops short of it
+                rather than running underneath. */}
             <div style={{
               fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
+              paddingRight: 30,
             }}>{book.author}</div>
           </div>
         )}
@@ -549,7 +553,13 @@ function BookCard({ book, onOpen, say, t, reload, guest }) {
           }}>{t('mrb.shelfState.' + book.shelf_status)}</span>
         )}
 
-        {/* Favourite is an independent flag, so it gets its own control. */}
+        {/* Favourite is an independent flag, so it gets its own control.
+            It sits bottom-right because the other three corners are spoken
+            for: CEFR top-right, the shelf tag bottom-left, and the title
+            itself starts top-left. It used to be top-left, on top of the
+            title — on a generated cover, where the title is the artwork,
+            that put a 28px disc over the first word of every book in the
+            catalogue. "1984" read as a star and "84". */}
         {!guest && <span
           role="button" tabIndex={0}
           onClick={toggleFavorite}
@@ -557,7 +567,7 @@ function BookCard({ book, onOpen, say, t, reload, guest }) {
           title={book.is_favorite ? t('mrb.cat.unfavorite') : t('mrb.cat.favorite')}
           aria-label={book.is_favorite ? t('mrb.cat.unfavorite') : t('mrb.cat.favorite')}
           style={{
-            position: 'absolute', top: 10, left: 10, width: 28, height: 28, borderRadius: '50%',
+            position: 'absolute', bottom: 10, right: 10, width: 28, height: 28, borderRadius: '50%',
             cursor: 'pointer', lineHeight: 1, fontSize: 15,
             background: book.is_favorite ? 'rgba(255,255,255,0.94)' : 'rgba(15,23,42,0.42)',
             color: book.is_favorite ? '#F59E0B' : '#fff',

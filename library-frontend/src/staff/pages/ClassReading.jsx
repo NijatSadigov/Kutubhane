@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../api/axios';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { fmtDate } from '../../i18n/dates';
 import { shell, ink, pill } from '../theme';
 import { Card, Kpi, KpiRow, Pill, Btn, Alert, PageIntro, Table, Row } from '../components/StaffShell';
 
@@ -29,6 +30,16 @@ export default function ClassReading() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
+
+  // The pupil whose diary is open, and what they wrote.
+  //
+  // The roster above is six columns of numbers. It can say a child read 949
+  // pages and not one word about what they made of any of it — and the notes
+  // have been there all along, written on the reader's own shelf and shown
+  // only to them. This is the half of the screen a teacher actually wants.
+  const [pupil, setPupil] = useState(null);     // the roster row, or null
+  const [diary, setDiary] = useState(null);     // null while loading
+  const [diaryFailed, setDiaryFailed] = useState(false);
 
   // The class list first, so the switcher can show before any class loads.
   useEffect(() => {
@@ -52,6 +63,34 @@ export default function ClassReading() {
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [picked, days]);
+
+  // Only the entries that carry a note. A teacher opening this wants to read,
+  // not to scroll a hundred "reached page 96" lines looking for the three that
+  // say something; the page counts are already summed in the roster.
+  useEffect(() => {
+    if (!pupil) return undefined;
+    let alive = true;
+    api.get(`/student/${pupil.user_id}/reading`)
+      .then((r) => {
+        if (!alive) return;
+        const logs = (r.data?.logs || []).filter((l) => (l.note || '').trim());
+        logs.reverse(); // newest first; the API sends them oldest-first
+        setDiary(logs);
+      })
+      .catch(() => { if (alive) setDiaryFailed(true); });
+    return () => { alive = false; };
+  }, [pupil]);
+
+  // Opening and closing happens here rather than in an effect, so the reset
+  // and the fetch are not two renders chasing each other. Switching class or
+  // period also closes whoever was open: the pupil belongs to the class that
+  // was showing, and leaving their diary up over a different roster would be
+  // a quiet lie about whose it is.
+  const showPupil = (r) => {
+    setPupil(r && pupil?.user_id === r.user_id ? null : r);
+    setDiary(null);
+    setDiaryFailed(false);
+  };
 
   const totals = data?.totals || {};
   const weeks = data?.weeks || [];
@@ -83,7 +122,7 @@ export default function ClassReading() {
           const on = picked && picked.grade === c.grade && picked.group === c.class_group;
           return (
             <Btn key={c.label} kind={on ? 'primary' : 'secondary'}
-              onClick={() => setPicked({ grade: c.grade, group: c.class_group })}
+              onClick={() => { showPupil(null); setPicked({ grade: c.grade, group: c.class_group }); }}
               style={{ padding: '6px 12px' }}>
               {c.label} · {c.readers}
             </Btn>
@@ -95,7 +134,7 @@ export default function ClassReading() {
           width: 1, alignSelf: 'stretch', background: shell.border, margin: '0 6px',
         }} />
         {PERIODS.map((d) => (
-          <Btn key={d} kind={d === days ? 'primary' : 'secondary'} onClick={() => setDays(d)}
+          <Btn key={d} kind={d === days ? 'primary' : 'secondary'} onClick={() => { showPupil(null); setDays(d); }}
             style={{ padding: '6px 12px' }}>
             {t('staff.an.lastDays', { n: d })}
           </Btn>
@@ -133,7 +172,19 @@ export default function ClassReading() {
               >
                 {roster.map((r) => (
                   <Row key={r.user_id} columns="1.6fr .6fr .7fr .6fr .6fr .9fr">
-                    <span style={{ fontWeight: 600 }}>{r.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => showPupil(r)}
+                      style={{
+                        background: 'none', border: 0, padding: 0,
+                        // `font` is a shorthand and resets weight, so it has to
+                        // come before the weight it is being given.
+                        font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer',
+                        color: pupil?.user_id === r.user_id ? shell.bg : ink.strong,
+                        textDecoration: 'underline', textDecorationColor: shell.rowLine,
+                        textUnderlineOffset: 3,
+                      }}
+                    >{r.name}</button>
                     <span>
                       {r.books === 0
                         // The row worth seeing at a glance.
@@ -185,6 +236,58 @@ export default function ClassReading() {
                 </Card>
               )}
             </div>
+          </div>
+
+          {/* What the class wrote. Full width under the roster rather than
+              squeezed beside it: these are sentences, and a 300px column
+              turns every one of them into four wrapped lines. */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: ink.strong }}>
+              {pupil ? t('staff.cr.diaryOf', { name: pupil.name }) : t('staff.cr.diary')}
+              {pupil && (
+                <Btn kind="secondary" onClick={() => showPupil(null)} style={{ marginLeft: 10 }}>
+                  {t('staff.cr.diaryClose')}
+                </Btn>
+              )}
+            </h2>
+
+            {!pupil ? (
+              <div style={{ fontSize: 12, color: ink.dim }}>{t('staff.cr.diaryHint')}</div>
+            ) : diaryFailed ? (
+              <Alert tone="problem">{t('staff.cr.diaryFailed')}</Alert>
+            ) : diary === null ? (
+              <PageIntro>{t('common.loading')}</PageIntro>
+            ) : diary.length === 0 ? (
+              <Alert tone="action">{t('staff.cr.diaryEmpty')}</Alert>
+            ) : (
+              <Card>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {diary.map((l) => (
+                    <div key={l.id} style={{
+                      display: 'flex', gap: 12, alignItems: 'flex-start',
+                      borderBottom: '1px solid ' + shell.rowLine, paddingBottom: 10,
+                    }}>
+                      <div style={{ flex: '0 0 92px', fontSize: 12, color: ink.dim }}>
+                        {fmtDate(l.created_at)}
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: ink.strong }}>
+                          {l.book_title || '—'}
+                          <span style={{ fontWeight: 500, color: ink.dim }}>
+                            {' · '}{t('mrb.shelf.reachedPage', { n: l.page })}
+                          </span>
+                        </div>
+                        {/* The pupil's own words, so they are set apart from
+                            the metadata around them rather than run into it. */}
+                        <div style={{ fontSize: 14, color: ink.body, marginTop: 3, lineHeight: 1.45 }}>
+                          {l.note}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
           </div>
 
           <div style={{ fontSize: 12, color: ink.dim, lineHeight: 1.5, borderTop: '1px solid ' + shell.rowLine, paddingTop: 10 }}>

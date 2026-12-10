@@ -5,6 +5,7 @@ import (
 	"school-library-system/database"
 	"school-library-system/models"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -83,6 +84,35 @@ func canAccessStudent(c *fiber.Ctx, studentID uint) (bool, error) {
 		var mgr models.Manager
 		if err := database.DB.Where("user_id = ?", uid).First(&mgr).Error; err == nil {
 			return branchInSchool(stu.BranchID, mgr.SchoolID), nil
+		}
+
+	case "teacher":
+		// A teacher may read the diary of a child in a class they take.
+		//
+		// Until this case existed a teacher fell through to the deny below,
+		// which made the class dashboard a wall of numbers: it could say a
+		// pupil had read 949 pages and never show a word they wrote about
+		// any of them.
+		//
+		// "Their class" is resolved exactly as the dashboard resolves it —
+		// the classes classroom_teachers gives them, matched against the
+		// student's own grade and class_group — so a teacher reaches the
+		// children that screen's roster already lists, and not one more.
+		// Keying it on students.classroom_id instead would let them through
+		// to a different set, since the two representations drift.
+		branchID, err := getUserBranchID(c)
+		if err != nil || branchID != stu.BranchID {
+			return false, nil
+		}
+		classes, err := teacherClasses(c, branchID)
+		if err != nil {
+			return false, nil
+		}
+		group := strings.ToUpper(strings.TrimSpace(stu.ClassGroup))
+		for _, cl := range classes {
+			if cl.Grade == stu.Grade && cl.Group == group {
+				return true, nil
+			}
 		}
 	}
 	return false, nil
