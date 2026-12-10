@@ -199,12 +199,26 @@ func User(c *fiber.Ctx) error {
 		return c.Status(404).JSON(fiber.Map{"message": "User not found"})
 	}
 
-	if user.Role == "librarian" {
+	// The same preloads Login does, and deliberately so.
+	//
+	// The frontend refetches this on every mount and writes the result over
+	// the session it got from Login, so whatever this leaves out is lost on
+	// the next page load. "teacher" was missing here while Login had it: a
+	// teacher signed in with their school and branch attached, then lost both
+	// the moment they refreshed, and the console's sidebar fell back to
+	// naming the first school on the deployment — "Demo", to a teacher at
+	// Hadaf. Anything else reading user.teacher.branch was equally empty.
+	//
+	// If a role gains a profile, it gains a case in both switches.
+	switch user.Role {
+	case "librarian":
 		database.DB.Preload("Librarian.School").Preload("Librarian.Branch").First(&user, id)
-	} else if user.Role == "manager" {
+	case "manager":
 		database.DB.Preload("Manager.School").First(&user, id)
-	} else if user.Role == "student" {
+	case "student":
 		database.DB.Preload("Student.Branch").First(&user, id)
+	case "teacher":
+		database.DB.Preload("Teacher.School").Preload("Teacher.Branch").First(&user, id)
 	}
 
 	return c.JSON(user)
