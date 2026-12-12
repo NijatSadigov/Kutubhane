@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Fatalli — Current Design System (reference for new modules)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --brand:#397D7D; --brand-hover:#2E6565; --deep:#0E3159;
+    --tint50:#F1F8F7; --tint100:#DCECEC; --tint200:#AFD4D4; --tint300:#7FC8C8;
+    --red:#F2545B;
+    --bg:#F8FAFC; --surface:#F1F5F9; --border:#E2E8F0; --border2:#CBD5E1;
+    --muted:#94A3B8; --dim:#64748B; --body:#475569; --strong:#334155; --text:#0F172A;
+    --ui:'Noto Sans',system-ui,sans-serif;
+    --display:'Source Serif 4',Georgia,serif;
+    --card-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--ui);font-size:15px;line-height:1.6}
+  .wrap{max-width:1040px;margin:0 auto;padding:48px 32px 96px}
+  h1{font-family:var(--display);font-size:40px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px}
+  h2{font-family:var(--display);font-size:26px;font-weight:700;margin:56px 0 4px;padding-top:28px;border-top:1px solid var(--border)}
+  h3{font-size:15px;font-weight:700;margin:28px 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+  p{margin:10px 0;color:var(--body);max-width:72ch}
+  .lede{font-size:17px;color:var(--strong);max-width:70ch}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--surface);padding:2px 6px;border-radius:5px;color:var(--strong)}
+  .card{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:var(--card-shadow);padding:24px;margin:16px 0}
+  .grid{display:grid;gap:12px}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .sw{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}
+  .sw .chip{height:52px}
+  .sw .meta{padding:7px 10px;font-size:11px;line-height:1.45}
+  .sw .nm{font-weight:700;color:var(--text)}
+  .sw .hx{font-family:ui-monospace,monospace;color:var(--dim)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);
+     padding:8px 12px;border-bottom:1px solid var(--border2);background:#F8FAFC}
+  td{padding:9px 12px;border-bottom:1px solid var(--surface);vertical-align:top;color:var(--body)}
+  td:first-child{font-weight:600;color:var(--text);white-space:nowrap}
+  .shot{width:100%;border:1px solid var(--border2);border-radius:12px;display:block;margin:10px 0 4px;box-shadow:var(--card-shadow)}
+  .cap{font-size:12.5px;color:var(--dim);margin:0 0 26px}
+  .note{background:var(--tint50);border:1px solid var(--tint200);border-radius:10px;padding:14px 16px;margin:16px 0;font-size:14px;color:#1d4f4f}
+  .warn{background:#FEF3C7;border:1px solid #FDE68A;border-radius:10px;padding:14px 16px;margin:16px 0;font-size:14px;color:#92400E}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+
+  /* --- live components, copied from the running app --- */
+  .btn{font-family:var(--ui);font-size:14px;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid transparent}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-secondary{background:#fff;color:var(--strong);border-color:var(--border2)}
+  .btn-ghost{background:transparent;color:var(--brand);border-color:transparent;text-decoration:underline}
+  .btn-danger{background:#D93A41;color:#fff}
+  .pill{border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;display:inline-block}
+  .tabbar{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px;box-shadow:var(--card-shadow)}
+  .tab{border:0;background:transparent;border-radius:8px;padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--body);cursor:pointer;font-family:var(--ui)}
+  .tab[aria-selected=true]{background:var(--tint50);color:var(--brand-hover)}
+  .tab .n{font-size:11px;color:var(--muted);margin-left:6px}
+  .statstrip{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--card-shadow)}
+  .statstrip > div{padding:18px 20px;border-right:1px solid var(--border)}
+  .statstrip > div:last-child{border-right:0}
+  .stat-k{font-size:11px;color:var(--dim);text-transform:none}
+  .stat-v{font-family:var(--display);font-size:34px;font-weight:700;line-height:1.1;margin:2px 0}
+  .stat-n{font-size:12px;color:var(--brand-hover)}
+  .srow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px;align-items:center;padding:10px 16px;
+        border-bottom:1px solid #F1F5F9;font-size:13px;min-height:44px}
+  .alert{border-radius:10px;padding:10px 12px;font-weight:600;font-size:13.5px;margin:8px 0}
+  .cover{width:96px;aspect-ratio:2/3;border-radius:6px;box-shadow:0 6px 16px rgba(15,23,42,.14);
+         display:flex;flex-direction:column;justify-content:center;padding:10px;font-family:var(--display);
+         font-weight:700;font-size:13px;line-height:1.25}
+  .progress{height:10px;border-radius:999px;background:var(--tint100);overflow:hidden}
+  .progress > i{display:block;height:100%;background:var(--brand);border-radius:999px}
+  .sidebar-demo{background:#0E3159;border-radius:12px;padding:14px;width:220px;font-size:13px}
+  .sidebar-demo .lbl{color:#AFD4D4;font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin:10px 0 6px}
+  .sidebar-demo .item{color:#DCECEC;padding:7px 10px;border-radius:8px}
+  .sidebar-demo .item.on{background:#1B4D6A;color:#fff;font-weight:600}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:720px){.two,.statstrip{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Fatalli — current design system</h1>
+<p class="lede">This document describes the design of a school library platform that is <strong>already built, deployed and in use</strong>. It exists so that designs for new modules match what is there, rather than arriving as a different product. Everything below is transcribed from the running code, not from an idea of it.</p>
+
+<div class="note"><strong>How to use this.</strong> Treat the tokens, components and rules as fixed unless a brief explicitly says to change them. If a new screen needs something not in here, build it out of these parts first; invent a new component only when the existing ones genuinely cannot express it, and say so.</div>
+
+<h2>1 · What the product is</h2>
+<p><strong>Fatalli</strong> is a multi-tenant school library system, live at fatalli.com. A school has branches; a branch has pupils, staff, a catalogue and loans. It is used by real secondary-school pupils aged roughly 10–18 and by the adults who run their library.</p>
+
+<table>
+<tr><th>Role</th><th>Sees</th><th>Does</th></tr>
+<tr><td>Pupil (student)</td><td>Reader app</td><td>Browses, reserves, borrows, logs pages read with notes, reviews, joins challenges, earns badges</td></tr>
+<tr><td>Teacher</td><td>Staff console (limited)</td><td>Watches their classes read; requests textbooks; runs projects</td></tr>
+<tr><td>Librarian</td><td>Staff console</td><td>Runs the desk: issue, return, catalogue, reservations, members, moderation</td></tr>
+<tr><td>Manager</td><td>Staff console</td><td>School-wide view above the branches</td></tr>
+</table>
+
+<h3>Two shells, one brand</h3>
+<p>There are two distinct environments and a new screen belongs to exactly one of them.</p>
+<div class="two">
+  <div class="card">
+    <strong>Reader app</strong> — <code>/app/*</code><br/>
+    Light, airy, generous. Horizontal top bar, no sidebar. Serif display type for anything celebratory. Large book covers. Base font 15px. Content is centred at <code>max-width 1360px</code> with <code>40px</code> page padding. This is a place a child should want to spend time.
+  </div>
+  <div class="card">
+    <strong>Staff console</strong> — <code>/staff/*</code><br/>
+    Dark navy sidebar (236px) against a light canvas, denser type (base 13px), tables with 44px rows, status pills everywhere. Built for speed and for scanning. Staff must always be able to tell at a glance that they are in admin mode.
+  </div>
+</div>
+
+<h3>Three languages</h3>
+<p>Every string ships in <strong>Azerbaijani (default), Turkish and English</strong>. Azerbaijani labels run roughly 15–30% longer than English and use <code>ə ğ ı ö ş ü ç İ</code>. Nothing may rely on a label being short: no fixed-width buttons sized to English, no single-line tab bars that cannot wrap, no truncation of a nav item. Noto Sans is used precisely because it covers these characters.</p>
+
+<h2>2 · Colour</h2>
+<h3>Brand</h3>
+<div class="swatches">
+  <div class="sw"><div class="chip" style="background:#397D7D"></div><div class="meta"><div class="nm">brand.primary</div><div class="hx">#397D7D</div></div></div>
+  <div class="sw"><div class="chip" style="background:#2E6565"></div><div class="meta"><div class="nm">brand.hover</div><div class="hx">#2E6565</div></div></div>
+  <div class="sw"><div class="chip" style="background:#0E3159"></div><div class="meta"><div class="nm">brand.deep / shell</div><div class="hx">#0E3159</div></div></div>
+  <div class="sw"><div class="chip" style="background:#F1F8F7"></div><div class="meta"><div class="nm">tint50</div><div class="hx">#F1F8F7</div></div></div>
+  <div class="sw"><div class="chip" style="background:#DCECEC"></div><div class="meta"><div class="nm">tint100</div><div class="hx">#DCECEC</div></div></div>
+  <div class="sw"><div class="chip" style="background:#AFD4D4"></div><div class="meta"><div class="nm">tint200</div><div class="hx">#AFD4D4</div></div></div>
+  <div class="sw"><div class="chip" style="background:#7FC8C8"></div><div class="meta"><div class="nm">tint300</div><div class="hx">#7FC8C8</div></div></div>
+  <div class="sw"><div class="chip" style="background:#F2545B"></div><div class="meta"><div class="nm">red (alerts only)</div><div class="hx">#F2545B</div></div></div>
+</div>
+<div class="warn"><strong>The teal is load-bearing.</strong> It is both a button fill and a link colour, and white on it is 4.77:1 — just over AA. A replacement has to be checked against white both ways round. The red is <em>not</em> a brand colour: it is the unread count on the bell and the dot on a book with no copies left. Do not decorate with it.</div>
+
+<h3>Neutrals (slate)</h3>
+<div class="swatches">
+  <div class="sw"><div class="chip" style="background:#F8FAFC"></div><div class="meta"><div class="nm">bg</div><div class="hx">#F8FAFC</div></div></div>
+  <div class="sw"><div class="chip" style="background:#F1F5F9"></div><div class="meta"><div class="nm">surface</div><div class="hx">#F1F5F9</div></div></div>
+  <div class="sw"><div class="chip" style="background:#E2E8F0"></div><div class="meta"><div class="nm">border</div><div class="hx">#E2E8F0</div></div></div>
+  <div class="sw"><div class="chip" style="background:#CBD5E1"></div><div class="meta"><div class="nm">border2</div><div class="hx">#CBD5E1</div></div></div>
+  <div class="sw"><div class="chip" style="background:#94A3B8"></div><div class="meta"><div class="nm">muted</div><div class="hx">#94A3B8</div></div></div>
+  <div class="sw"><div class="chip" style="background:#64748B"></div><div class="meta"><div class="nm">dim</div><div class="hx">#64748B</div></div></div>
+  <div class="sw"><div class="chip" style="background:#475569"></div><div class="meta"><div class="nm">body</div><div class="hx">#475569</div></div></div>
+  <div class="sw"><div class="chip" style="background:#334155"></div><div class="meta"><div class="nm">strong</div><div class="hx">#334155</div></div></div>
+  <div class="sw"><div class="chip" style="background:#0F172A"></div><div class="meta"><div class="nm">text</div><div class="hx">#0F172A</div></div></div>
+</div>
+
+<h3>Semantic</h3>
+<table>
+<tr><th>Use</th><th>Background</th><th>Border</th><th>Text</th></tr>
+<tr><td>Danger / overdue</td><td>#FFF1EE</td><td>#FFD6CF</td><td>#B4232A</td></tr>
+<tr><td>Warning / action needed</td><td>#FEF3C7</td><td>#FDE68A</td><td>#92400E</td></tr>
+<tr><td>Success / available</td><td>#DCFCE7</td><td>#DCFCE7</td><td>#166534</td></tr>
+<tr><td>Approval / invited</td><td>#EDE9FE</td><td>#EDE9FE</td><td>#5B21B6</td></tr>
+<tr><td>Neutral</td><td>#F1F5F9</td><td>#E2E8F0</td><td>#475569</td></tr>
+</table>
+
+<h3>Role accents (staff console)</h3>
+<div class="row">
+  <span class="pill" style="background:#CCFBF1;color:#115E59">Librarian · #0D9488</span>
+  <span class="pill" style="background:#FEF3C7;color:#92400E">Teacher · #D97706</span>
+  <span class="pill" style="background:#EDE9FE;color:#5B21B6">Admin / Manager · #7C3AED</span>
+</div>
+
+<h3>Genre and level chips</h3>
+<p>Genres are per-branch rows that librarians name themselves, so the palette is a table of eight known names plus a hash fallback over ten pairs — an unknown genre still gets a stable, distinct colour rather than grey. A genre keeps its colour across languages because the hash runs on the stored name, never the translated label.</p>
+<div class="row">
+  <span class="pill" style="background:#EDE9FE;color:#5B21B6">Science Fiction</span>
+  <span class="pill" style="background:#FFE4E6;color:#9F1239">World Classics</span>
+  <span class="pill" style="background:#FEF3C7;color:#92400E">History</span>
+  <span class="pill" style="background:#DCFCE7;color:#166534">Fantasy</span>
+  <span class="pill" style="background:#CCFBF1;color:#115E59">Fiction</span>
+  <span class="pill" style="background:#FFEDD5;color:#9A3412">Azerbaijani Literature</span>
+</div>
+<div class="row">
+  CEFR:
+  <span class="pill" style="background:#DCFCE7;color:#166534">A2</span>
+  <span class="pill" style="background:#CCFBF1;color:#115E59">B1</span>
+  <span class="pill" style="background:#FEF3C7;color:#92400E">B2</span>
+  <span class="pill" style="background:#FFE4E6;color:#9F1239">C1</span>
+</div>
+
+<h2>3 · Type, shape, depth</h2>
+<table>
+<tr><th>Token</th><th>Value</th><th>Used for</th></tr>
+<tr><td>font.ui</td><td>'Noto Sans', system-ui, sans-serif</td><td>Everything by default</td></tr>
+<tr><td>font.display</td><td>'Source Serif 4', Georgia, serif</td><td>Page titles, big numbers, cover placeholders, anything celebratory</td></tr>
+<tr><td>Reader base</td><td>15px / 1.6</td><td>Reader app body</td></tr>
+<tr><td>Staff base</td><td>13px</td><td>Staff console body — deliberately denser</td></tr>
+<tr><td>Profile name</td><td>32px serif 700, −0.01em</td><td>The one large serif heading on a profile</td></tr>
+<tr><td>Stat figure</td><td>34px serif 700</td><td>The divided stats strip</td></tr>
+<tr><td>Section label</td><td>10–11px, uppercase, .07em tracking, dim</td><td>Table headers, sidebar group labels</td></tr>
+</table>
+
+<h3>Radius</h3>
+<p>Reader: chip/button <code>8</code> · input/small card <code>12</code> · card <code>16</code> · hero <code>18</code> · profile banner <code>20</code> · pill <code>999</code>.<br/>
+Staff: checkbox <code>5</code> · control <code>8</code> · alert <code>10</code> · card <code>12</code> · modal <code>16</code> · pill <code>999</code>.</p>
+
+<h3>Shadow</h3>
+<p>There are exactly three, and no others.</p>
+<table>
+<tr><td>card</td><td><code>0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.04)</code></td></tr>
+<tr><td>cover</td><td><code>0 6px 16px rgba(15,23,42,.14)</code></td></tr>
+<tr><td>modal</td><td><code>0 24px 64px rgba(15,23,42,.3)</code></td></tr>
+</table>
+
+<h2>4 · Components, as they actually render</h2>
+
+<h3>Buttons</h3>
+<div class="card">
+  <div class="row">
+    <button class="btn btn-primary">Rezerv et</button>
+    <button class="btn btn-secondary">+ Məndə var</button>
+    <button class="btn btn-danger">Geri al</button>
+    <button class="btn btn-ghost">Hədəfi dəyiş</button>
+  </div>
+  <p style="font-size:13px;margin-top:4px">One primary per view. Secondary is white with a <code>#CBD5E1</code> border. Ghost is a teal underlined link used for tertiary actions.</p>
+</div>
+
+<h3>Status pills — colour <em>and</em> words, never colour alone</h3>
+<div class="card">
+  <div class="row">
+    <span class="pill" style="background:#DCFCE7;color:#166534">Mövcuddur</span>
+    <span class="pill" style="background:#DCECEC;color:#0E3159">Verilib</span>
+    <span class="pill" style="background:#FEF3C7;color:#92400E">Gözləyir</span>
+    <span class="pill" style="background:#CCFBF1;color:#115E59">Hazırdır</span>
+    <span class="pill" style="background:#FFF1EE;color:#B4232A">Gecikib</span>
+    <span class="pill" style="background:#FFEDD5;color:#9A3412">Zədəli</span>
+    <span class="pill" style="background:#F1F5F9;color:#475569">İtib</span>
+  </div>
+  <p style="font-size:13px;margin-top:4px">Overdue severity escalates by age: amber 1–6 days, orange 7–13, coral 14+.</p>
+</div>
+
+<h3>Tab bar (reader)</h3>
+<div class="card">
+  <div class="tabbar">
+    <button class="tab" aria-selected="true">Hazırda oxuduqlarım<span class="n">1</span></button>
+    <button class="tab">Rezervlərim<span class="n">0</span></button>
+    <button class="tab">Sevimlilərim<span class="n">2</span></button>
+    <button class="tab">Gündəlik və tarixçə<span class="n">37</span></button>
+  </div>
+  <p style="font-size:13px;margin-top:10px">12px radius container, 8px padding, pills inside. Each tab carries a count. It wraps to a second line rather than scrolling, because Azerbaijani labels are long.</p>
+</div>
+
+<h3>Divided stat strip</h3>
+<div class="statstrip">
+  <div><div class="stat-k">Bitirilən kitab</div><div class="stat-v">8</div><div class="stat-n">bu ay +1</div></div>
+  <div><div class="stat-k">Oxunan səhifə</div><div class="stat-v">1.742</div><div class="stat-n">mart 2026 tarixindən bəri</div></div>
+  <div><div class="stat-k">Orta sürət</div><div class="stat-v">40.9</div><div class="stat-n">5-ci sinfin ən yaxşı 11%-i</div></div>
+  <div><div class="stat-k">Cari seriya</div><div class="stat-v">0</div><div class="stat-n">ən yaxşı: 3 gün</div></div>
+</div>
+<p style="font-size:13px">Serif figure over a 12px teal note. Each cell earns its place by comparing to something — a month, a cohort, a personal best.</p>
+
+<h3>Table row (staff) — 44px</h3>
+<div class="card" style="padding:0;overflow:hidden">
+  <div class="srow" style="background:#F8FAFC;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#64748B;font-weight:700">
+    <div>Şagird</div><div>Kitab</div><div>Səhifə</div><div>Seriya</div>
+  </div>
+  <div class="srow"><div>Aytən Əliyeva</div><div style="color:#B4232A">0</div><div>0</div><div>—</div></div>
+  <div class="srow"><div>Elvin Məmmədov</div><div style="color:#B4232A">0</div><div>12</div><div>—</div></div>
+  <div class="srow" style="background:#F1F8F7"><div>Toğrul Abbasov</div><div>1</div><div>16</div><div>1</div></div>
+</div>
+
+<h3>Alerts</h3>
+<div class="alert" style="background:#FFF1EE;border:1px solid #FFD6CF;color:#B4232A">Bu sinifdə 2 kitab gecikib.</div>
+<div class="alert" style="background:#FEF3C7;border:1px solid #FDE68A;color:#92400E">4 sorğu təsdiq gözləyir.</div>
+<div class="alert" style="background:#EDE9FE;border:1px solid #EDE9FE;color:#5B21B6">Bu bölmə hazırlanır.</div>
+<div class="alert" style="background:#DCFCE7;border:1px solid #DCFCE7;color:#166534">Yadda saxlanıldı.</div>
+
+<h3>Covers</h3>
+<p>Every book shows a real cover image when it has one. When it does not, the placeholder is <em>typographic</em>: a block whose two-colour pair is hashed from the title, with the title set in it in Source Serif. The same book always gets the same colour. Twenty titles now carry real covers; the rest are still typographic, so <strong>any new surface must handle both</strong>.</p>
+<div class="row">
+  <div class="cover" style="background:#7C2D12;color:#FED7AA">Əli və Nino</div>
+  <div class="cover" style="background:#1E293B;color:#FBCFE8">Kitabi-Dədə Qorqud</div>
+  <div class="cover" style="background:#CA8A04;color:#1C1917">İncə Məmməd</div>
+  <div class="cover" style="background:#0F766E;color:#FEF9C3">Kürk Mantolu Madonna</div>
+</div>
+
+<h3>Progress rail</h3>
+<div style="max-width:420px"><div class="progress"><i style="width:69%"></i></div></div>
+<p style="font-size:13px">10px tall, <code>#DCECEC</code> track, teal fill, fully rounded. Always paired with words: "32 səhifədən 22-si · 69%".</p>
+
+<h3>Staff sidebar</h3>
+<div class="sidebar-demo">
+  <div style="color:#fff;font-weight:700;font-family:var(--display)">Fatalli</div>
+  <div class="lbl">Məktəb</div>
+  <div style="color:#fff;font-weight:600">Hədəf liseyi</div>
+  <div style="color:#AFD4D4;font-size:11px">Nəsimi filialı</div>
+  <div class="lbl">Kitabxanaçı iş sahəsi</div>
+  <div class="item on">Kitabxana</div>
+  <div class="item">Sinif oxusu</div>
+  <div class="item">Dərslik sistemi</div>
+  <div class="item">Layihələr</div>
+  <div class="item">Üzvlər</div>
+</div>
+<p style="font-size:13px">236px wide. Grouped by domain, each group a label plus its screens. Badge counts sit on the right of an item. The whole rail, the top bar, the routes and the page titles are generated from <strong>one</strong> table in the code — a new screen is one row in it.</p>
+
+<h2>5 · The screens today</h2>
+
+<img class="shot" src="IMG:04-reader-discover.jpg" alt="Reader home" />
+<p class="cap"><strong>Reader home (Kəşf et).</strong> Time-aware greeting in serif, then "reader of the period" / "best reviewer" cards, a branch-league panel on the navy, and a carousel of popular books. Note the mix of real and typographic covers.</p>
+
+<img class="shot" src="IMG:01-reader-profile-shelf.jpg" alt="Reader profile and shelf" />
+<p class="cap"><strong>Profile / Mənim rəfim — the screen being redesigned.</strong> The banner strip is a flat <code>#DCECEC</code> band with no image. The avatar is a 104px navy circle holding initials, riding −44px over the band on a 5px white ring. Then name, handle, pills, a bio line, and the four-cell stat strip. Below: <strong>eight tabs</strong> — Hazırda oxuduqlarım, Rezervlərim, Məndə olanlar, Sevimlilərim, Oxumaq istədiklərim, Gündəlik və tarixçə, Sorğularım, Qeydlərim — and a right rail with genre mix and year goal.</p>
+
+<img class="shot" src="IMG:02-reader-catalogue.jpg" alt="Catalogue" />
+<p class="cap"><strong>Catalogue.</strong> Left filter rail (availability toggle, CEFR, genre with counts), scope tabs across the top, then a card grid: cover, title, author · pages, genre chip, rating, availability dot, and two stacked actions. The favourite star sits bottom-right <em>on</em> the cover.</p>
+
+<img class="shot" src="IMG:03-reader-book.jpg" alt="Book page" />
+<p class="cap"><strong>Book page.</strong> Large cover left with an availability pill beneath and a details table under that; right column is level and genre chips, a serif title, the action row, the rating breakdown, and the review composer with its spoiler checkbox.</p>
+
+<img class="shot" src="IMG:05-staff-desk.jpg" alt="Staff desk" />
+<p class="cap"><strong>Staff console — the desk.</strong> Navy rail, breadcrumb, page title, screen tabs, a row of metric tiles, then the working area: issue/return on the left, today's activity feed on the right.</p>
+
+<img class="shot" src="IMG:06-staff-class-reading.jpg" alt="Class reading" />
+<p class="cap"><strong>Staff console — Sinif oxusu.</strong> Class chips, then period chips, metric tiles, an alert, and the class roster sorted worst-first ("ən az oxuyan yuxarıda — diqqət tələb edən budur"), with a weekly bar chart beside it. <strong>This is the closest existing screen to where teacher assignments would live.</strong></p>
+
+<h2>6 · Conventions a new screen must follow</h2>
+<ol>
+  <li><strong>Pick a shell.</strong> Reader or staff. Do not blend them.</li>
+  <li><strong>Every number is compared to something.</strong> A bare figure is not a statistic. The app always pairs one with a period, a cohort or a personal best.</li>
+  <li><strong>Status is colour <em>and</em> words.</strong> Never a bare dot or a bare colour.</li>
+  <li><strong>Lists lead with what needs attention.</strong> The class roster sorts the least-reading pupil to the top on purpose.</li>
+  <li><strong>Empty states say what to do next</strong>, in a <code>#F1F8F7</code> panel — for example "Hazırda götürdüyünüz kitab yoxdur. Kataloqdan bir kitab rezerv edin."</li>
+  <li><strong>Covers come in two forms</strong>, real and typographic. Both must look deliberate.</li>
+  <li><strong>Labels wrap, they do not truncate.</strong> Azerbaijani is the default language and it is long.</li>
+  <li><strong>Three shadows, nine neutrals, one teal.</strong> If a design needs a tenth grey, it is probably wrong.</li>
+  <li><strong>It must work at 390px.</strong> Pupils use phones. The reader app is used on them daily.</li>
+  <li><strong>These are children.</strong> Nothing is designed that shames a pupil in front of classmates. Staff screens may rank pupils; reader-facing screens compare a pupil to themselves, to an anonymous cohort average, or to a branch — never to a named classmate on a losing side of a list.</li>
+</ol>
+
+<div class="note"><strong>What already exists, so a new design does not reinvent it:</strong> badges and streaks; reading challenges with reading lists, quizzes and standings; projects and campaigns (book drives, events, class-against-class); a physical textbook distribution system called <em>Dərslik sistemi</em>; a moderation queue; reviews with spoiler flags; a reading diary where a pupil logs a page number and a note per sitting.</div>
+
+</div>
+</body>
+</html>
