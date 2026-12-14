@@ -57,6 +57,7 @@ export default function MyShelf() {
   const [owned, setOwned] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [marks, setMarks] = useState([]);   // highlights, notes and bookmarks made in e-books
   const [reservations, setReservations] = useState([]);
   const [requests, setRequests] = useState([]);
   const [goal, setGoal] = useState(null);
@@ -86,7 +87,7 @@ export default function MyShelf() {
     if (!user?.id) return undefined;
     let alive = true;
     (async () => {
-      const [s, b, l, d, w, n, ow, fv, rv, rq, gl] = await Promise.allSettled([
+      const [s, b, l, d, w, n, ow, fv, rv, rq, gl, am] = await Promise.allSettled([
         api.get('/shelf/summary'),
         api.get('/shelf/badges'),
         api.get(`/my-library/${user.id}`),
@@ -98,6 +99,7 @@ export default function MyShelf() {
         api.get('/my-reservations'),
         api.get('/book-requests/mine'),
         api.get('/shelf/goal'),
+        api.get('/annotations'),
       ]);
       if (!alive) return;
       if (s.status === 'fulfilled') setSummary(s.value.data);
@@ -111,6 +113,7 @@ export default function MyShelf() {
       if (ow.status === 'fulfilled') setOwned(ow.value.data || []);
       if (fv.status === 'fulfilled') setFavorites(fv.value.data || []);
       if (gl.status === 'fulfilled') setGoal(gl.value.data);
+      if (am.status === 'fulfilled') setMarks(am.value.data || []);
     })();
     return () => { alive = false; };
   }, [user, reloadKey]);
@@ -155,7 +158,7 @@ export default function MyShelf() {
     ['want', t('mrb.shelf.want'), want.length],
     ['diary', t('mrb.shelf.diary'), diary.length],
     ['requests', t('mrb.shelf.requests'), requests.length],
-    ['notes', t('mrb.shelf.notes'), notes.length],
+    ['notes', t('mrb.shelf.notes'), notes.length + marks.length],
   ];
 
   const earned = badges.filter((b) => b.earned).length;
@@ -371,7 +374,7 @@ export default function MyShelf() {
           {tab === 'want' && <ShelfGrid items={want} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noWant')} />}
           {tab === 'owned' && <ShelfGrid items={owned} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noOwned')} />}
           {tab === 'favorites' && <ShelfGrid items={favorites} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noFavorites')} favoritesView />}
-          {tab === 'notes' && <NotesTab notes={notes} t={t} say={say} reload={load} />}
+          {tab === 'notes' && <NotesTab notes={notes} marks={marks} nav={nav} t={t} say={say} reload={load} />}
         </div>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: '1 1 300px' }}>
@@ -701,7 +704,8 @@ function DiaryHistory({ logs, t, nav }) {
                     {/* Where it was read only when it was not paper, which is
                         most of the diary and needs no saying. */}
                     {[l.author, t('mrb.shelf.reachedPage', { n: l.page }),
-                      l.source === 'SCREEN' && t('mrb.shelf.onScreen'), l.note]
+                      l.source === 'SCREEN' && t('mrb.shelf.onScreen'),
+                      l.source === 'AUDIO' && t('mrb.shelf.listened'), l.note]
                       .filter(Boolean).join(' · ')}
                   </div>
                 </button>
@@ -803,10 +807,54 @@ function ShelfGrid({ items, t, nav, say, reload, empty, favoritesView }) {
 
 /* ------------------------------------------------------------- the notes */
 
-function NotesTab({ notes, t, say, reload }) {
-  if (notes.length === 0) return <EmptyCard>{t('mrb.shelf.noNotes')}</EmptyCard>;
+const MARK_ICON = { BOOKMARK: '🔖', NOTE: '💬', HIGHLIGHT: '🖍' };
+
+function NotesTab({ notes, marks, nav, t, say, reload }) {
+  if (notes.length === 0 && marks.length === 0) return <EmptyCard>{t('mrb.shelf.noNotes')}</EmptyCard>;
+  // What was marked in the e-reader, one card a book, the book touched last
+  // first. Pen strokes stay in the book: a squiggle means nothing in a list.
+  const books = [];
+  for (const m of marks) {
+    let b = books.find((x) => x.id === m.book_id);
+    if (!b) books.push((b = { id: m.book_id, title: m.title, marks: [] }));
+    b.marks.push(m);
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {books.length > 0 && (
+        <h3 style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 700, color: C.dim, letterSpacing: '.02em' }}>
+          {t('mrb.shelf.ebookMarks')}
+        </h3>
+      )}
+      {books.map((b) => (
+        <div key={'e' + b.id} style={{
+          background: '#fff', border: '1px solid ' + C.line, borderRadius: 16,
+          padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 6,
+        }}>
+          <strong style={{ fontFamily: SERIF, fontSize: 17, marginBottom: 4 }}>{b.title}</strong>
+          {b.marks.slice(0, 30).map((m) => (
+            <button key={m.client_id} onClick={() => nav(`/app/read/${b.id}?page=${m.page_seq}`)} style={{
+              display: 'flex', alignItems: 'baseline', gap: 10, textAlign: 'left', width: '100%',
+              background: 'none', border: 0, borderTop: '1px solid ' + C.surface, padding: '8px 0',
+              cursor: 'pointer', fontFamily: 'inherit', color: C.slate,
+            }}>
+              <span aria-hidden style={{ width: 20, flexShrink: 0 }}>{MARK_ICON[m.kind] || '•'}</span>
+              <span style={{ fontSize: 12, color: C.dim, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                {t('mrb.read.kind.' + m.kind)} · {t('mrb.read.pageN', { n: m.page_label || m.page_seq })}
+              </span>
+              {m.text && (
+                <span style={{ fontSize: 14, lineHeight: 1.5, minWidth: 0, overflowWrap: 'anywhere' }}>{m.text}</span>
+              )}
+              <span aria-hidden style={{ marginLeft: 'auto', color: C.mute, flexShrink: 0 }}>→</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      {books.length > 0 && notes.length > 0 && (
+        <h3 style={{ margin: '10px 0 0', fontSize: 13, fontWeight: 700, color: C.dim, letterSpacing: '.02em' }}>
+          {t('mrb.shelf.bookNotes')}
+        </h3>
+      )}
       {notes.map((n) => {
         const [bg] = coverColors(n.work?.title || '');
         return (

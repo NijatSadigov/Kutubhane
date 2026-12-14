@@ -80,6 +80,14 @@ func main() {
 		&models.Notification{},
 		&models.Project{},
 		&models.ProjectUpdate{},
+		// E-books as pages, and what readers do with them.
+		&models.DigitalEdition{},
+		&models.DigitalPage{},
+		&models.Annotation{},
+		&models.ReadingPosition{},
+		&models.AudioTrack{},
+		&models.AudioPart{},
+		&models.AudioMark{},
 	)
 	// 2b. Catalog integrity constraints that AutoMigrate cannot express.
 	//

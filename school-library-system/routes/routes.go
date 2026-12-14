@@ -35,6 +35,11 @@ func Setup(app *fiber.App) {
 	app.Get("/api/public/reviews", handlers.GetPublicReviews)
 	app.Get("/api/public/challenges", handlers.GetPublicChallenges)
 
+	// An audio book's sound, for an <audio> element, which cannot send the
+	// login header. The link itself is the permission: signed for one reader
+	// and one track, and good for a few hours (handlers/ebook_audio.go).
+	app.Get("/api/audio-stream/:track/:seq", handlers.StreamAudioPart)
+
 	api := app.Group("/api", middleware.IsAuthenticated)
 
 	// ... (Session Routes) ...
@@ -232,6 +237,30 @@ func Setup(app *fiber.App) {
 	api.Get("/ebook/:id", handlers.GetEbook)
 	// The e-reader writing the reading diary; one entry per book per day.
 	api.Post("/ebook/:id/reading-log", handlers.LogScreenReading)
+
+	// E-books as pages (models/ebook_pages.go). A librarian's browser turns
+	// the PDF into pages and sends them one by one; readers get one page at a
+	// time, with their name drawn into it, and keep their own marks.
+	api.Post("/ebook/:id/pages/start", middleware.IsLibrarian, handlers.StartEbookPages)
+	api.Post("/ebook/:id/pages/finish", middleware.IsLibrarian, handlers.FinishEbookPages)
+	api.Post("/ebook/:id/pages/:seq", middleware.IsLibrarian, handlers.UploadEbookPage)
+	api.Get("/ebook/:id/pages/:seq/image", handlers.GetEbookPage)
+	api.Get("/ebook/:id/pages/:seq/words", handlers.GetEbookPageWords)
+	api.Put("/ebook/:id/position", handlers.SaveReadingPosition)
+	api.Get("/ebook/:id/annotations", handlers.ListAnnotations)
+	api.Put("/ebook/:id/annotations/:client", handlers.SaveAnnotation)
+	api.Delete("/ebook/:id/annotations/:client", handlers.DeleteAnnotation)
+	api.Get("/annotations", handlers.ListMyAnnotations)
+
+	// The audio book: narrations in chapter-sized parts, and where each page
+	// starts in them. Staff make them; readers get them through /ebook/:id/info.
+	api.Get("/ebook/:id/audio", middleware.IsLibrarian, handlers.ListAudioTracks)
+	api.Post("/ebook/:id/audio", middleware.IsLibrarian, handlers.CreateAudioTrack)
+	api.Put("/audio/:track", middleware.IsLibrarian, handlers.UpdateAudioTrack)
+	api.Delete("/audio/:track", middleware.IsLibrarian, handlers.DeleteAudioTrack)
+	api.Post("/audio/:track/parts", middleware.IsLibrarian, handlers.UploadAudioPart)
+	api.Delete("/audio/:track/parts/:seq", middleware.IsLibrarian, handlers.DeleteAudioPart)
+	api.Put("/audio/:track/marks", middleware.IsLibrarian, handlers.SaveAudioMarks)
 
 	api.Get("/notifications", handlers.GetNotifications)
 	api.Post("/notifications/seen", handlers.MarkNotificationsSeen)

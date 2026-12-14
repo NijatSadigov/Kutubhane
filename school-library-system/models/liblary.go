@@ -298,7 +298,7 @@ type ReadingLog struct {
 	// paper entry is given its loan's edition on boot (BackfillReadingLogEditions).
 	// Nil only where the borrowed holding has no catalogue edition behind it.
 	EditionID *uint     `json:"edition_id" gorm:"index"`
-	Source    string    `json:"source" gorm:"default:PAPER;index"` // ReadPaper or ReadScreen
+	Source    string    `json:"source" gorm:"default:PAPER;index"` // ReadPaper, ReadScreen or ReadAudio
 	StudentID uint      `json:"student_id"`                        // denormalized (= Student.UserID) for per-student queries
 	Page      int       `json:"page"`                              // current page reached at this update
 	Note      string    `json:"note"`                              // optional reflection on the reading
@@ -310,6 +310,9 @@ type ReadingLog struct {
 const (
 	ReadPaper  = "PAPER"
 	ReadScreen = "SCREEN"
+	// Listened to in the e-reader's audio book: the reader turned the pages,
+	// the narrator read them.
+	ReadAudio = "AUDIO"
 )
 
 // RegistrationToken is a branch-scoped invite that students use to self-register
