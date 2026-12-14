@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"strconv"
 	"strings"
 	"time"
@@ -210,11 +211,13 @@ func GetTeacherClassDashboard(c *fiber.Ctx) error {
 			}
 		}
 
-		var last time.Time
+		// NULL for a child with no diary yet, which a plain time.Time cannot
+		// hold: the scan used to fail and log an error for every such child.
+		var last sql.NullTime
 		database.DB.Model(&models.ReadingLog{}).
-			Select("MAX(created_at)").Where("student_id = ?", s.UserID).Scan(&last)
-		if !last.IsZero() {
-			r.LastSeen = last.Format("2006-01-02")
+			Select("MAX(created_at)").Where("student_id = ?", s.UserID).Row().Scan(&last)
+		if last.Valid {
+			r.LastSeen = last.Time.Format("2006-01-02")
 		}
 
 		totalBooks += r.Books
