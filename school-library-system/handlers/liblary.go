@@ -1162,25 +1162,37 @@ func GetMyLibrary(c *fiber.Ctx) error {
 		EditionID *uint  `json:"edition_id"`
 	}
 
-	// Furthest logged page per loan, for progress bars.
+	// Furthest page reached in each loan's book, for progress bars. The book,
+	// not the loan: pages read on screen, or in an earlier loan of the same
+	// edition, are pages of this book too (see readingKey). A holding with no
+	// edition only has its own loan's entries to go on.
 	progress := map[uint]int{}
-	loanIDs := make([]uint, 0, len(loans))
-	for _, l := range loans {
-		loanIDs = append(loanIDs, l.ID)
-	}
-	if len(loanIDs) > 0 {
+	if len(loans) > 0 {
 		type row struct {
-			LoanID  uint
-			MaxPage int
+			EditionID *uint
+			LoanID    *uint
+			MaxPage   int
 		}
 		var rows []row
 		database.DB.Model(&models.ReadingLog{}).
-			Select("loan_id, MAX(page) as max_page").
-			Where("loan_id IN ?", loanIDs).
-			Group("loan_id").
+			Select("edition_id, CASE WHEN edition_id IS NULL THEN loan_id END AS loan_id, MAX(page) AS max_page").
+			Where("student_id = ?", studentID).
+			Group("1, 2").
 			Scan(&rows)
+		byEdition, byLoan := map[uint]int{}, map[uint]int{}
 		for _, r := range rows {
-			progress[r.LoanID] = r.MaxPage
+			if r.EditionID != nil {
+				byEdition[*r.EditionID] = r.MaxPage
+			} else if r.LoanID != nil {
+				byLoan[*r.LoanID] = r.MaxPage
+			}
+		}
+		for _, l := range loans {
+			if ed := l.BookCopy.Book.EditionID; ed != nil {
+				progress[l.ID] = byEdition[*ed]
+			} else {
+				progress[l.ID] = byLoan[l.ID]
+			}
 		}
 	}
 
