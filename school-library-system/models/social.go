@@ -203,18 +203,40 @@ type ChallengeProgress struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// QuizQuestion is one multiple-choice question for a book in a challenge.
+// QuizQuestion is one multiple-choice question about a book, in one school's
+// question bank for it.
+//
+// The question belongs to the book, not to the campaign it happened to be
+// written for. A school that runs a challenge on "1984" this autumn and sets it
+// as an assignment in spring should not have to write the quiz twice, and the
+// pool should get better every time somebody adds to it rather than starting
+// from nothing with each campaign. So the pool a quiz is drawn from is every
+// approved question this school has for this edition, whichever challenge (or
+// later, assignment) asks it.
+//
+// It is per school because editions are a shared catalogue: one school's
+// questions, and above all its answers, are not another's to read.
+//
 // Options are stored as separate columns rather than JSON so the teacher's
 // quiz editor can edit them field by field without parsing.
 type QuizQuestion struct {
-	ID          uint   `json:"id" gorm:"primaryKey"`
-	ChallengeID uint   `json:"challenge_id" gorm:"index"`
-	EditionID   uint   `json:"edition_id" gorm:"index"`
-	Prompt      string `json:"prompt"`
-	OptionA     string `json:"option_a"`
-	OptionB     string `json:"option_b"`
-	OptionC     string `json:"option_c"`
-	OptionD     string `json:"option_d"`
+	ID uint `json:"id" gorm:"primaryKey"`
+	// The default matters on an existing database: without it the column is
+	// added as NULL on every old row, which a uint cannot be read back into.
+	SchoolID  uint `json:"school_id" gorm:"default:0;index:idx_quiz_bank,priority:1"`
+	EditionID uint `json:"edition_id" gorm:"index:idx_quiz_bank,priority:2"`
+	// OriginChallengeID is where the question was written or suggested, and
+	// nothing more: the pool never reads it. It is what scopes a campaign's
+	// queue of reader suggestions, which are reviewed by the staff running that
+	// campaign. 0 for a question that was not written for any campaign. The
+	// column and its index keep their old names so the rows from before the bank
+	// keep their value and no second index is built on the same column.
+	OriginChallengeID uint   `json:"origin_challenge_id" gorm:"column:challenge_id;index:idx_quiz_questions_challenge_id"`
+	Prompt            string `json:"prompt"`
+	OptionA           string `json:"option_a"`
+	OptionB           string `json:"option_b"`
+	OptionC           string `json:"option_c"`
+	OptionD           string `json:"option_d"`
 	// Answer is the index of the correct option, 0–3. Never sent to students.
 	Answer int `json:"-"`
 	Sort   int `json:"sort"`

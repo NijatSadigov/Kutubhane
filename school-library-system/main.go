@@ -106,6 +106,10 @@ func main() {
 	// any still on a holding; idempotent, so it is safe on every boot.
 	database.BackfillWorkGenres()
 
+	// 2d. Quiz questions belong to the book in a school's bank, not to one
+	// challenge. Gives the older rows their school; idempotent.
+	database.BackfillQuizBank()
+
 	// 3. Seed Default Statuses for Each Branch
 	var branches []models.Branch
 	database.DB.Find(&branches)

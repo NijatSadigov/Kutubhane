@@ -104,10 +104,11 @@ func applyBooks(p *models.Project, uid uint, editionIDs []uint) error {
 		p.ChallengeID = &ch.ID
 	}
 
-	// Replace the list. Questions are keyed on (challenge, edition), so a book
-	// taken off the list and put back keeps the questions written for it —
+	// Replace the list. Questions belong to the book in the school's bank, not
+	// to this list, so a book taken off and put back keeps its questions —
 	// which is what someone reordering a list expects, and losing them to a
-	// stray click is not.
+	// stray click is not. A book that another campaign has already written
+	// questions for arrives with them.
 	database.DB.Where("challenge_id = ?", *p.ChallengeID).Delete(&models.ChallengeBook{})
 	for i, ed := range editionIDs {
 		database.DB.Create(&models.ChallengeBook{
@@ -118,7 +119,8 @@ func applyBooks(p *models.Project, uid uint, editionIDs []uint) error {
 	return nil
 }
 
-// AddProjectQuestion writes one quiz question against a book on the list.
+// AddProjectQuestion writes one quiz question about a book on the list. It goes
+// into the school's bank for that book, so every campaign on the book asks it.
 func AddProjectQuestion(c *fiber.Ctx) error {
 	p, err := findProject(c)
 	if err != nil {
@@ -164,16 +166,12 @@ func AddProjectQuestion(c *fiber.Ctx) error {
 			"error": "That book is not on this project's list", "code": "NOT_ON_LIST"})
 	}
 
-	var n int64
-	database.DB.Model(&models.QuizQuestion{}).
-		Where("challenge_id = ? AND edition_id = ?", *p.ChallengeID, req.EditionID).Count(&n)
-
 	q := models.QuizQuestion{
-		ChallengeID: *p.ChallengeID, EditionID: req.EditionID,
+		SchoolID: p.SchoolID, EditionID: req.EditionID, OriginChallengeID: *p.ChallengeID,
 		Prompt:  req.Prompt,
 		OptionA: strings.TrimSpace(req.OptionA), OptionB: strings.TrimSpace(req.OptionB),
 		OptionC: strings.TrimSpace(req.OptionC), OptionD: strings.TrimSpace(req.OptionD),
-		Answer: req.Answer, Sort: int(n),
+		Answer: req.Answer, Sort: nextQuestionSort(p.SchoolID, req.EditionID),
 	}
 	if err := database.DB.Create(&q).Error; err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Could not add the question"})
@@ -181,8 +179,14 @@ func AddProjectQuestion(c *fiber.Ctx) error {
 	return c.JSON(q)
 }
 
-// DeleteProjectQuestion removes one, scoped through the project so a question
-// on somebody else's campaign cannot be deleted by guessing an id.
+// DeleteProjectQuestion takes a question out of the book's bank — so out of
+// every campaign on that book, not only this one, which the screen says.
+//
+// Scoped through the project: the question must be in this school's bank and
+// about a book on this project's list, so one on another school's book cannot
+// be deleted by guessing an id. It need not have been written for this
+// project — the list shows the whole bank, and a question that can be seen
+// here and not removed here would be a strange thing to put on a screen.
 func DeleteProjectQuestion(c *fiber.Ctx) error {
 	p, err := findProject(c)
 	if err != nil {
@@ -191,7 +195,10 @@ func DeleteProjectQuestion(c *fiber.Ctx) error {
 	if p.ChallengeID == nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Question not found"})
 	}
-	res := database.DB.Where("id = ? AND challenge_id = ?", c.Params("qid"), *p.ChallengeID).
+	res := database.DB.
+		Where("id = ? AND school_id = ? AND status = ?", c.Params("qid"), p.SchoolID, models.QuestionApproved).
+		Where("edition_id IN (?)", database.DB.Model(&models.ChallengeBook{}).
+			Select("edition_id").Where("challenge_id = ?", *p.ChallengeID)).
 		Delete(&models.QuizQuestion{})
 	if res.RowsAffected == 0 {
 		return c.Status(404).JSON(fiber.Map{"error": "Question not found"})
@@ -213,13 +220,19 @@ func projectBooks(p *models.Project) []ProjectBookView {
 		return []ProjectBookView{}
 	}
 
-	// Only the questions that are actually asked. A reader's suggestion lives
-	// in the review queue until it is approved, and showing it here would make
-	// the library's own list look longer than the quiz really is.
+	// Only the questions that are actually asked: the school's bank for each
+	// book, whichever campaign wrote them. A reader's suggestion lives in the
+	// review queue until it is approved, and showing it here would make the
+	// library's own list look longer than the quiz really is.
+	editionIDs := make([]uint, 0, len(books))
+	for _, b := range books {
+		editionIDs = append(editionIDs, b.EditionID)
+	}
 	var questions []models.QuizQuestion
 	database.DB.
-		Where("challenge_id = ? AND status = ?", *p.ChallengeID, models.QuestionApproved).
-		Order("edition_id, sort").Find(&questions)
+		Where("school_id = ? AND edition_id IN ? AND status = ?",
+			p.SchoolID, editionIDs, models.QuestionApproved).
+		Order("edition_id, sort, id").Find(&questions)
 	byEdition := map[uint][]models.QuizQuestion{}
 	for _, q := range questions {
 		byEdition[q.EditionID] = append(byEdition[q.EditionID], q)
