@@ -26,6 +26,11 @@ import api, { API_ORIGIN } from '../../api/axios';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { brand, slate, font, radius } from '../theme';
 
+// A page counts as read once it has been open this long, and what has been
+// read is reported after this long with nothing happening.
+const DWELL_MS = 20 * 1000;
+const IDLE_MS = 10 * 60 * 1000;
+
 // Loaded on demand: pdf.js is large, and most visits to the reader app never
 // open a book.
 async function loadPdfJs() {
@@ -135,6 +140,91 @@ export default function Reader() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [doc]);
+
+  // 4. The reading diary. Reading on screen goes into the same diary as
+  //    reading on paper, without the reader typing a page number.
+  //
+  //    A page counts once it has been open for DWELL_MS — flicking through to
+  //    find a chapter is not reading it. The furthest page that counts is sent
+  //    when the reader leaves the book, when the tab is hidden, or after
+  //    IDLE_MS with nothing happening; the server keeps one entry per book per
+  //    day, so sending more than once in a sitting costs nothing. The server
+  //    also decides who keeps a diary at all: staff checking an upload do not.
+  const furthest = useRef(0);   // furthest page that has counted as read
+  const sent = useRef(0);       // furthest page the server has been told about
+  const pageRef = useRef(page);
+  const shownAt = useRef(Date.now());
+
+  const flush = useCallback(() => {
+    if (!info?.allowed) return;
+    // The page on screen now counts too, if it has been there long enough.
+    if (Date.now() - shownAt.current >= DWELL_MS) {
+      furthest.current = Math.max(furthest.current, pageRef.current);
+    }
+    const n = furthest.current;
+    if (n <= sent.current) return;
+    sent.current = n;
+    // keepalive, so the report survives the tab closing under it. Not
+    // sendBeacon: that cannot carry the token, and the server has to know
+    // whose diary this is.
+    fetch(`${API_ORIGIN}/api/ebook/${id}/reading-log`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+      body: JSON.stringify({ page: n }),
+    }).then((r) => { if (!r.ok) sent.current = 0; })
+      .catch(() => { sent.current = 0; }); // say it again next time
+  }, [id, info]);
+
+  // Turning the page: the page being left counts if it was open long enough.
+  useEffect(() => {
+    pageRef.current = page;
+    shownAt.current = Date.now();
+    return () => {
+      if (Date.now() - shownAt.current >= DWELL_MS) {
+        furthest.current = Math.max(furthest.current, page);
+      }
+    };
+  }, [page]);
+
+  // Leaving: the back button, closing the tab, switching away from it.
+  const flushRef = useRef(flush);
+  useEffect(() => { flushRef.current = flush; }, [flush]);
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flushRef.current();
+      // Time spent in another tab is not time reading this page.
+      else shownAt.current = Date.now();
+    };
+    const onPageHide = () => flushRef.current();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+      flushRef.current();
+    };
+  }, []);
+
+  // Ten minutes of nothing: say what has been read so far, in case this tab is
+  // simply left open until the computer sleeps.
+  useEffect(() => {
+    if (!doc) return undefined;
+    let timer = setTimeout(() => flushRef.current(), IDLE_MS);
+    const poke = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => flushRef.current(), IDLE_MS);
+    };
+    const events = ['keydown', 'pointerdown', 'wheel', 'touchstart'];
+    events.forEach((e) => window.addEventListener(e, poke, { passive: true }));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, poke));
+    };
+  }, [doc, page]);
 
   const shell = {
     minHeight: '100vh', fontFamily: font.ui,

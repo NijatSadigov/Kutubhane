@@ -249,8 +249,10 @@ func (s *seeder) seedDiaries() error {
 				when = loan.IssueDate.AddDate(0, 0, k)
 			}
 
+			loanID := loan.ID
 			if err := s.tx.Create(&models.ReadingLog{
-				LoanID:    loan.ID,
+				LoanID:    &loanID,
+				EditionID: s.editionOfLoan(loan),
 				StudentID: loan.StudentID,
 				Page:      page,
 				Note:      diaryNotes[(i*3+k)%len(diaryNotes)],
@@ -280,6 +282,22 @@ func (s *seeder) pagesOfLoan(loan models.Loan) int {
 		return 220
 	}
 	return pages
+}
+
+// editionOfLoan is the catalogue edition behind a loan's copy, or nil where the
+// holding has none. A diary entry carries it, as the app's own entries do.
+func (s *seeder) editionOfLoan(loan models.Loan) *uint {
+	var ids []uint
+	s.tx.Table("loans").
+		Joins("JOIN book_copies ON book_copies.id = loans.book_copy_id").
+		Joins("JOIN books ON books.id = book_copies.book_id").
+		Where("loans.id = ? AND books.edition_id IS NOT NULL", loan.ID).
+		Limit(1).
+		Pluck("books.edition_id", &ids)
+	if len(ids) == 0 {
+		return nil
+	}
+	return &ids[0]
 }
 
 // midnight is the start of a day, so a diary entry counts towards that day's

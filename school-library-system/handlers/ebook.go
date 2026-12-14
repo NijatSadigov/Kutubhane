@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"school-library-system/database"
 	"school-library-system/models"
@@ -149,4 +150,95 @@ func GetEbookInfo(c *fiber.Ctx) error {
 		"allowed":   strings.TrimSpace(book.EBookURL) != "" && canReadEbook(uid, book, role),
 		"watermark": mark,
 	})
+}
+
+// LogScreenReading is the e-reader writing the reading diary: the furthest
+// page this reader has had open long enough to read. The reader decides what
+// counts as read (a page open for 20 seconds) and when to say so (on leaving
+// the book, or after ten minutes of nothing happening); this decides what the
+// diary makes of it.
+//
+// **One screen entry per book per day.** The reader reports several times in a
+// sitting, and a diary with a row for every report is a diary nobody reads, so
+// a report on a day that already has an entry for this book moves that entry's
+// page on instead of adding a row. A streak counts days, and pages advanced
+// count the furthest page, so neither loses anything by it.
+//
+// Opening a book and closing it again without getting further is not reading,
+// and writes nothing.
+//
+// Only a pupil keeps a diary. Staff open e-books to check what was uploaded,
+// which is not reading, so for them this answers and writes nothing.
+func LogScreenReading(c *fiber.Ctx) error {
+	uid, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	role, _ := c.Locals("role").(string)
+
+	var req struct {
+		Page int `json:"page"`
+	}
+	if err := c.BodyParser(&req); err != nil || req.Page <= 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "A page is required"})
+	}
+
+	var book models.Book
+	if err := database.DB.Preload("CatalogEdition").First(&book, c.Params("id")).Error; err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": "Book not found"})
+	}
+	if strings.TrimSpace(book.EBookURL) == "" {
+		return c.Status(404).JSON(fiber.Map{"error": "No e-book for this title", "code": "NO_EBOOK"})
+	}
+	if !canReadEbook(uid, book, role) {
+		return c.Status(403).JSON(fiber.Map{
+			"error": "Add this book to your shelf to read it",
+			"code":  "NOT_YOURS"})
+	}
+	// A pupil can only reach here through the shelf, which needs the edition,
+	// so a missing one means somebody who keeps no diary.
+	if role != "student" || book.EditionID == nil {
+		return c.JSON(fiber.Map{"logged": false})
+	}
+
+	// The PDF may carry a cover and front matter the printed count does not,
+	// so its page numbers can run past the book's. The diary is in the book's
+	// pages, so it stops at the last of them.
+	page := req.Page
+	pc := book.PageCount
+	if book.CatalogEdition != nil && book.CatalogEdition.PageCount > 0 {
+		pc = book.CatalogEdition.PageCount
+	}
+	if pc > 0 && page > pc {
+		page = pc
+	}
+
+	var last models.ReadingLog
+	found := database.DB.
+		Where("student_id = ? AND edition_id = ? AND source = ?", uid, *book.EditionID, models.ReadScreen).
+		Order("created_at desc").First(&last).Error == nil
+
+	now := time.Now()
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	if found && !last.CreatedAt.Before(dayStart) {
+		if page > last.Page {
+			database.DB.Model(&last).Update("page", page)
+			last.Page = page
+		}
+		return c.JSON(fiber.Map{"logged": true, "entry": last})
+	}
+	if found && page <= last.Page {
+		return c.JSON(fiber.Map{"logged": false})
+	}
+
+	entry := models.ReadingLog{
+		EditionID: book.EditionID,
+		Source:    models.ReadScreen,
+		StudentID: uid,
+		Page:      page,
+	}
+	if err := database.DB.Create(&entry).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Could not save entry"})
+	}
+	return c.JSON(fiber.Map{"logged": true, "entry": entry})
 }

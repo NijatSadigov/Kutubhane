@@ -698,7 +698,10 @@ function DiaryHistory({ logs, t, nav }) {
                     {l.book_title || t('mrb.shelf.reachedPage', { n: l.page })}
                   </div>
                   <div style={{ fontSize: 12, color: C.dim }}>
-                    {[l.author, t('mrb.shelf.reachedPage', { n: l.page }), l.note]
+                    {/* Where it was read only when it was not paper, which is
+                        most of the diary and needs no saying. */}
+                    {[l.author, t('mrb.shelf.reachedPage', { n: l.page }),
+                      l.source === 'SCREEN' && t('mrb.shelf.onScreen'), l.note]
                       .filter(Boolean).join(' · ')}
                   </div>
                 </button>

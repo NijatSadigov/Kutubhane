@@ -230,6 +230,8 @@ func Setup(app *fiber.App) {
 	// these check who is asking and whether the book is theirs to read.
 	api.Get("/ebook/:id/info", handlers.GetEbookInfo)
 	api.Get("/ebook/:id", handlers.GetEbook)
+	// The e-reader writing the reading diary; one entry per book per day.
+	api.Post("/ebook/:id/reading-log", handlers.LogScreenReading)
 
 	api.Get("/notifications", handlers.GetNotifications)
 	api.Post("/notifications/seen", handlers.MarkNotificationsSeen)

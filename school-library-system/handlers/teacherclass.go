@@ -181,13 +181,13 @@ func GetTeacherClassDashboard(c *fiber.Ctx) error {
 		database.DB.Raw(`
 			SELECT COALESCE(SUM(GREATEST(inp.mx - COALESCE(pre.mx, 0), 0)), 0) AS total
 			FROM (
-				SELECT loan_id, MAX(page) AS mx FROM reading_logs
-				WHERE student_id = ? AND created_at >= ? GROUP BY loan_id
+				SELECT `+readingKey("reading_logs")+` AS rk, MAX(page) AS mx FROM reading_logs
+				WHERE student_id = ? AND created_at >= ? GROUP BY 1
 			) inp
 			LEFT JOIN (
-				SELECT loan_id, MAX(page) AS mx FROM reading_logs
-				WHERE student_id = ? AND created_at < ? GROUP BY loan_id
-			) pre ON pre.loan_id = inp.loan_id`,
+				SELECT `+readingKey("reading_logs")+` AS rk, MAX(page) AS mx FROM reading_logs
+				WHERE student_id = ? AND created_at < ? GROUP BY 1
+			) pre ON pre.rk = inp.rk`,
 			s.UserID, since, s.UserID, since).Scan(&p)
 		r.Pages = p.Total
 

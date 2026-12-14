@@ -71,17 +71,17 @@ func pagesAdvanced(branchIDs []uint, since time.Time, extra string, args ...any)
 	q := `
 		SELECT COALESCE(SUM(GREATEST(inp.mx - COALESCE(pre.mx, 0), 0)), 0) AS total
 		FROM (
-			SELECT rl.loan_id, MAX(rl.page) AS mx
+			SELECT ` + readingKey("rl") + ` AS rk, MAX(rl.page) AS mx
 			FROM reading_logs rl JOIN students s ON s.user_id = rl.student_id
 			WHERE s.branch_id IN ? AND rl.created_at >= ? ` + extra + `
-			GROUP BY rl.loan_id
+			GROUP BY 1
 		) inp
 		LEFT JOIN (
-			SELECT rl.loan_id, MAX(rl.page) AS mx
+			SELECT ` + readingKey("rl") + ` AS rk, MAX(rl.page) AS mx
 			FROM reading_logs rl JOIN students s ON s.user_id = rl.student_id
 			WHERE s.branch_id IN ? AND rl.created_at < ? ` + extra + `
-			GROUP BY rl.loan_id
-		) pre ON pre.loan_id = inp.loan_id`
+			GROUP BY 1
+		) pre ON pre.rk = inp.rk`
 
 	// The filter appears twice, so its arguments do too.
 	all := []any{branchIDs, since}

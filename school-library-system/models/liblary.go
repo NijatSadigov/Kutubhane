@@ -275,17 +275,42 @@ type BookRequest struct {
 }
 
 // ReadingLog is one entry in a student's reading diary: the page they had reached
-// in a borrowed book at a moment in time, plus an optional note. A book's reading
-// speed (pages/day) is derived from the timestamps across its entries.
+// in a book at a moment in time, plus an optional note. A book's reading speed
+// (pages/day) is derived from the timestamps across its entries.
+//
+// There is one diary, whatever the book was read on. A paper entry hangs off
+// the loan of the copy in the reader's hands; a screen entry, written by the
+// e-reader, has no loan at all, because an e-book is not lent (see
+// canReadEbook). What every entry does have is the edition, so a book read on
+// screen still counts — towards pages, streaks, the class roster, and the
+// assignments that will be completed from this diary.
+//
+// "One book" for progress is still one loan on paper and one edition on
+// screen: readingKey in handlers/reading_key.go is the single definition, and
+// every query that groups entries by book uses it.
 type ReadingLog struct {
-	ID        uint      `json:"id" gorm:"primaryKey"`
-	LoanID    uint      `json:"loan_id"`
-	Loan      Loan      `json:"-" gorm:"foreignKey:LoanID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	StudentID uint      `json:"student_id"` // denormalized (= Student.UserID) for per-student queries
-	Page      int       `json:"page"`       // current page reached at this update
-	Note      string    `json:"note"`       // optional reflection on the reading
+	ID uint `json:"id" gorm:"primaryKey"`
+	// Nil for a screen entry. The cascade still holds for paper ones: a loan
+	// deleted takes its diary with it, as before.
+	LoanID *uint `json:"loan_id"`
+	Loan   Loan  `json:"-" gorm:"foreignKey:LoanID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+	// The catalogue edition the entry is about. Set on every new entry; an old
+	// paper entry is given its loan's edition on boot (BackfillReadingLogEditions).
+	// Nil only where the borrowed holding has no catalogue edition behind it.
+	EditionID *uint     `json:"edition_id" gorm:"index"`
+	Source    string    `json:"source" gorm:"default:PAPER;index"` // ReadPaper or ReadScreen
+	StudentID uint      `json:"student_id"`                        // denormalized (= Student.UserID) for per-student queries
+	Page      int       `json:"page"`                              // current page reached at this update
+	Note      string    `json:"note"`                              // optional reflection on the reading
 	CreatedAt time.Time `json:"created_at"`
 }
+
+// Where a diary entry's reading happened. The default is paper, which is what
+// every entry written before the e-reader could log was.
+const (
+	ReadPaper  = "PAPER"
+	ReadScreen = "SCREEN"
+)
 
 // RegistrationToken is a branch-scoped invite that students use to self-register
 // instead of typing a branch id. It carries an expiry and can be revoked — much

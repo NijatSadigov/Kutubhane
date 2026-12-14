@@ -110,6 +110,11 @@ func main() {
 	// challenge. Gives the older rows their school; idempotent.
 	database.BackfillQuizBank()
 
+	// 2e. A diary entry says which edition it is about, so reading on screen —
+	// which has no loan — can sit in the same diary. Gives the older entries
+	// their edition; idempotent.
+	database.BackfillReadingLogEditions()
+
 	// 3. Seed Default Statuses for Each Branch
 	var branches []models.Branch
 	database.DB.Find(&branches)
