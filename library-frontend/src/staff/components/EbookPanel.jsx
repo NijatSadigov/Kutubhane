@@ -88,7 +88,17 @@ async function send(path, form, tries = 3) {
 // its own pages (page labels) is taken at its word instead.
 async function pdfToPages({ data, bookId, firstPrinted, onProgress, cancelled }) {
   const pdfjs = await loadPdfJs();
-  const doc = await pdfjs.getDocument({ data }).promise;
+  // In pdf.js 6 the loading task, not the document, is what frees the
+  // worker; it is destroyed however this ends, cancelled or failed included.
+  const task = pdfjs.getDocument({ data });
+  try {
+    return await makePages(pdfjs, await task.promise, { bookId, firstPrinted, onProgress, cancelled });
+  } finally {
+    task.destroy().catch(() => {});
+  }
+}
+
+async function makePages(pdfjs, doc, { bookId, firstPrinted, onProgress, cancelled }) {
   const total = doc.numPages;
   const labels = await doc.getPageLabels().catch(() => null);
   const labelOf = (seq) => {
@@ -116,7 +126,10 @@ async function pdfToPages({ data, bookId, firstPrinted, onProgress, cancelled })
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#fff'; // a JPEG has no transparency; blank is paper
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+      // 'print' makes pdf.js draw straight through instead of a frame at a
+      // time: a background tab gets no animation frames, and a librarian
+      // who switched tabs would come back to a conversion that had stopped.
+      await page.render({ canvasContext: ctx, viewport: vp, canvas, intent: 'print' }).promise;
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', JPEG_QUALITY));
 
       const { text, boxes } = wordsOf((await page.getTextContent()).items, base, pdfjs.Util);
@@ -135,7 +148,6 @@ async function pdfToPages({ data, bookId, firstPrinted, onProgress, cancelled })
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));
   await api.post(`/ebook/${bookId}/pages/finish`);
-  await doc.destroy();
   return total;
 }
 
