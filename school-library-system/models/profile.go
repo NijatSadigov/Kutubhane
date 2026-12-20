@@ -14,7 +14,10 @@ import "time"
 // one of three constants, and the photo URL is only ever written by the upload
 // handler. A client that sends "#000000" or "../../etc" gets the default.
 type ProfileSettings struct {
-	UserID uint `json:"user_id" gorm:"primaryKey"`
+	// autoIncrement:false because this is the user's id, not a new one. A
+	// plain primaryKey tag makes GORM declare it serial, which quietly turns
+	// a Create with no UserID into a settings row belonging to nobody.
+	UserID uint `json:"user_id" gorm:"primaryKey;autoIncrement:false"`
 
 	// How the avatar looks. The colour is used for the initials, and goes on
 	// being used while a photo is waiting to be checked.

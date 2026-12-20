@@ -530,6 +530,55 @@ func ReportReview(c *fiber.Ctx) error {
 
 /* ------------------------------------------------------- recent activity */
 
+// workCards resolves what a review card needs to show and where pressing it
+// should go: the work's title, a cover, and an edition to link to.
+//
+// The edition matters more than it looks. Review.EditionID records which
+// edition the reader actually held, and it is null on most rows — a review
+// belongs to the work, and nobody is asked to name a printing before they can
+// say what they thought of a book. The book page, though, is addressed by
+// edition (/app/book/:editionId). Without a fallback every card in the feed
+// and on the profile was a button that silently did nothing, which is exactly
+// how it was found.
+//
+// Preference goes to an edition that has a cover, so a reader who clicks the
+// picture lands on the page showing that same picture; otherwise the lowest
+// id, so the choice is at least stable between two loads of the same feed.
+func workCards(workIDs []uint) (titles, covers map[uint]string, editions map[uint]uint) {
+	titles = map[uint]string{}
+	covers = map[uint]string{}
+	editions = map[uint]uint{}
+	if len(workIDs) == 0 {
+		return
+	}
+
+	var works []models.Work
+	database.DB.Where("id IN ?", workIDs).Find(&works)
+	for _, w := range works {
+		titles[w.ID] = w.Title
+	}
+
+	var eds []models.Edition
+	database.DB.Where("work_id IN ?", workIDs).Order("id asc").Find(&eds)
+	for _, e := range eds {
+		withCover := e.CoverURL != ""
+		if withCover {
+			if _, ok := covers[e.WorkID]; !ok {
+				covers[e.WorkID] = e.CoverURL
+			}
+		}
+		// First edition seen wins, then any later one that has a cover
+		// upgrades it — a cover is the strongest signal that this is the
+		// printing the school actually stocks.
+		if _, ok := editions[e.WorkID]; !ok {
+			editions[e.WorkID] = e.ID
+		} else if withCover && covers[e.WorkID] == e.CoverURL {
+			editions[e.WorkID] = e.ID
+		}
+	}
+	return
+}
+
 // GetRecentReviews backs the Discover activity feed and the landing page's
 // "Fresh from the community". Scoped to the caller's school when signed in.
 func GetRecentReviews(c *fiber.Ctx) error {
@@ -568,27 +617,13 @@ func GetRecentReviews(c *fiber.Ctx) error {
 	for _, v := range views {
 		workIDs = append(workIDs, v.WorkID)
 	}
-	titles := map[uint]string{}
-	covers := map[uint]string{}
-	if len(workIDs) > 0 {
-		var works []models.Work
-		database.DB.Where("id IN ?", workIDs).Find(&works)
-		for _, w := range works {
-			titles[w.ID] = w.Title
-		}
-		var eds []models.Edition
-		database.DB.Where("work_id IN ? AND cover_url <> ''", workIDs).Find(&eds)
-		for _, e := range eds {
-			if _, ok := covers[e.WorkID]; !ok {
-				covers[e.WorkID] = e.CoverURL
-			}
-		}
-	}
+	titles, covers, editions := workCards(workIDs)
 
 	out := make([]fiber.Map, 0, len(views))
 	for _, v := range views {
 		out = append(out, fiber.Map{
 			"review": v, "book_title": titles[v.WorkID], "cover_url": covers[v.WorkID],
+			"edition_id": editions[v.WorkID],
 		})
 	}
 	return c.JSON(out)
@@ -625,28 +660,14 @@ func GetMyReviews(c *fiber.Ctx) error {
 		workIDs = append(workIDs, r.WorkID)
 	}
 
-	titles := map[uint]string{}
-	covers := map[uint]string{}
-	if len(workIDs) > 0 {
-		var works []models.Work
-		database.DB.Where("id IN ?", workIDs).Find(&works)
-		for _, w := range works {
-			titles[w.ID] = w.Title
-		}
-		var eds []models.Edition
-		database.DB.Where("work_id IN ? AND cover_url <> ''", workIDs).Find(&eds)
-		for _, e := range eds {
-			if _, ok := covers[e.WorkID]; !ok {
-				covers[e.WorkID] = e.CoverURL
-			}
-		}
-	}
+	titles, covers, editions := workCards(workIDs)
 
 	out := make([]fiber.Map, 0, len(views))
 	for _, v := range views {
 		out = append(out, fiber.Map{
 			"review": v, "book_title": titles[v.WorkID],
-			"cover_url": covers[v.WorkID], "hidden": hidden[v.ID],
+			"cover_url": covers[v.WorkID], "edition_id": editions[v.WorkID],
+			"hidden": hidden[v.ID],
 		})
 	}
 	return c.JSON(out)

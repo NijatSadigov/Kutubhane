@@ -901,18 +901,23 @@ function MyReviews({ reviews, t, nav }) {
     <Panel title={t('mrb.shelf.myReviews')} count={reviews.length}>
       {reviews.length === 0 ? <EmptyCard>{t('mrb.shelf.noReviews')}</EmptyCard> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {reviews.map((r) => (
+          {reviews.map((r) => {
+            // review.edition_id is null unless the reader's loan recorded a
+            // printing; r.edition_id is the one the server resolved for the
+            // work. Without the fallback this title was a dead button.
+            const edition = r.review.edition_id || r.edition_id;
+            return (
             <article key={r.review.id} style={{
               border: '1px solid ' + C.line, borderRadius: 12, padding: '14px 16px',
               display: 'flex', flexDirection: 'column', gap: 6,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <button
-                  onClick={() => r.review.edition_id && nav(`/app/book/${r.review.edition_id}`)}
+                  onClick={() => edition && nav(`/app/book/${edition}`)}
                   style={{
                     background: 'none', border: 0, padding: 0, fontFamily: SERIF, fontSize: 16,
                     fontWeight: 600, color: C.ink, textAlign: 'left',
-                    cursor: r.review.edition_id ? 'pointer' : 'default',
+                    cursor: edition ? 'pointer' : 'default',
                   }}
                 >{r.book_title || '—'}</button>
                 <Stars value={r.review.rating} />
@@ -935,7 +940,8 @@ function MyReviews({ reviews, t, nav }) {
                 margin: 0, fontSize: 14, lineHeight: 1.55, color: C.body, whiteSpace: 'pre-wrap',
               }}>{r.review.text}</p>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </Panel>

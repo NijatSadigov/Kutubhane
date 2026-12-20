@@ -13,6 +13,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { fmtDate, fmtNum, fmtWeekdayDay } from '../../i18n/dates';
 import { coverColors, cefrColors } from '../theme';
+import { Toast } from '../components/primitives';
 
 /* Literal design values, kept together so they read like the spec. */
 const C = {
@@ -43,6 +44,8 @@ export default function Discover() {
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const [toast, setToast] = useState('');
+  const say = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 2600); }, []);
 
   useEffect(() => {
     let alive = true;
@@ -135,7 +138,7 @@ export default function Discover() {
           {feed.length === 0 ? (
             <Panel><span style={{ fontSize: 14, color: C.dim, lineHeight: 1.6 }}>{t('mrb.disc.feedEmpty')}</span></Panel>
           ) : feed.map((row) => (
-            <PostCard key={row.review.id} row={row} t={t} nav={nav} reload={reload} />
+            <PostCard key={row.review.id} row={row} t={t} nav={nav} reload={reload} say={say} />
           ))}
         </div>
 
@@ -147,6 +150,8 @@ export default function Discover() {
           {challenge && <ChallengeTeaser ch={challenge} t={t} nav={nav} />}
         </aside>
       </section>
+
+      <Toast message={toast} />
     </div>
   );
 }
@@ -535,11 +540,17 @@ function TrendingCard({ b, rank, t, nav, reload }) {
 
 /* --------------------------------------------------------- activity feed */
 
-function PostCard({ row, t, nav, reload }) {
+function PostCard({ row, t, nav, reload, say }) {
   const r = row.review;
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const open = () => r.edition_id && nav(`/app/book/${r.edition_id}`);
+  const [reported, setReported] = useState(false);
+  // The edition the reader actually held, if the review recorded one, else
+  // the one the server picked for this work. Review.edition_id is null on
+  // most rows, and without the fallback the title, the cover and the replies
+  // button were all buttons that did nothing at all.
+  const edition = r.edition_id || row.edition_id;
+  const open = () => edition && nav(`/app/book/${edition}`);
 
   return (
     <article style={{
@@ -602,11 +613,23 @@ function PostCard({ row, t, nav, reload }) {
           {!r.is_mine && (
             <button
               title={t('mrb.disc.flagTitle')}
-              onClick={async () => { try { await api.post(`/reviews/${r.id}/report`, { reason: 'OFF_TOPIC' }); } catch { /* ignore */ } }}
+              disabled={busy || reported}
+              // It used to post and say nothing whether it worked or not, so
+              // from the reader's side there was no difference between a
+              // report being filed and the button being dead.
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await api.post(`/reviews/${r.id}/report`, { reason: 'OFF_TOPIC' });
+                  setReported(true);
+                } catch { say(t('msg.opFailed')); }
+                setBusy(false);
+              }}
               style={{
                 background: 'none', border: 0, borderRadius: 6, padding: '5px 8px',
-                fontSize: 12, fontWeight: 600, color: C.mute, cursor: 'pointer',
-              }}>⚑ {t('mrb.rev.report')}</button>
+                fontSize: 12, fontWeight: 600, color: reported ? C.brand : C.mute,
+                cursor: reported ? 'default' : 'pointer',
+              }}>{reported ? '✓ ' + t('mrb.rev.reported') : '⚑ ' + t('mrb.rev.report')}</button>
           )}
         </div>
       </div>
