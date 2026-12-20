@@ -39,12 +39,25 @@ func GetShelf(c *fiber.Ctx) error {
 
 	// Decorate with the edition the reader shelved, so the UI has a cover and a
 	// page count without a second round trip.
+	//
+	// Almost nobody names an edition: you add a book to your shelf, not a
+	// printing of it. So fall back to a representative one, the same way a
+	// review card does — otherwise the book page, which is addressed by
+	// edition, is unreachable from your own shelf while a visitor looking
+	// at the same shelf can open it.
+	workIDs := make([]uint, 0, len(items))
+	for _, it := range items {
+		workIDs = append(workIDs, it.WorkID)
+	}
+	_, covers, fallback := workCards(workIDs)
+
 	out := make([]fiber.Map, 0, len(items))
 	for _, it := range items {
+		edition := it.EditionID
 		row := fiber.Map{
 			"id": it.ID, "work_id": it.WorkID, "status": it.Status, "favorite": it.Favorite,
 			"title": it.Work.Title, "author": it.Work.Author.Name,
-			"edition_id": it.EditionID, "updated_at": it.UpdatedAt,
+			"updated_at": it.UpdatedAt,
 		}
 		if it.EditionID != nil {
 			var ed models.Edition
@@ -57,6 +70,15 @@ func GetShelf(c *fiber.Ctx) error {
 				}
 			}
 		}
+		if edition == nil {
+			if id, ok := fallback[it.WorkID]; ok {
+				edition = &id
+			}
+		}
+		if row["cover_url"] == nil || row["cover_url"] == "" {
+			row["cover_url"] = covers[it.WorkID]
+		}
+		row["edition_id"] = edition
 		out = append(out, row)
 	}
 	return c.JSON(out)
