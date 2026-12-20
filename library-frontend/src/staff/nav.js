@@ -137,6 +137,9 @@ export const DOMAINS = [
     roles: WITH_TEACHERS,
     screens: [
       { path: '', labelKey: 'staff.nav.modQueue', roles: WITH_TEACHERS },
+      // Photos are the desk's, not a teacher's: what a child's profile shows
+      // the rest of the school is the library's answer to give.
+      { path: 'photos', labelKey: 'staff.nav.photoQueue', roles: BRANCH_DESK },
     ],
   },
   {

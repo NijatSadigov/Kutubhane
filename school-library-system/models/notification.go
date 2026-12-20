@@ -42,11 +42,17 @@ type Notification struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
-// The three kinds, one per feature that was incomplete without this.
+// The kinds, one per feature that was incomplete without this.
 const (
 	NotifyTextbookReady = "TEXTBOOK_READY" // a class's textbooks are ready to collect
 	NotifyTicketReply   = "TICKET_REPLY"   // the other side answered a support ticket
 	NotifyLoanOverdue   = "LOAN_OVERDUE"   // the desk nudged a reader about a late book
+
+	// A librarian decided about a profile photo. Two kinds rather than one
+	// with a flag: approval says one thing, refusal has to carry the reason,
+	// and a child waiting on an answer should not be told to go and look.
+	NotifyPhotoApproved = "PHOTO_APPROVED"
+	NotifyPhotoRejected = "PHOTO_REJECTED"
 )
 
 // The subject types a notification can point at.
@@ -54,4 +60,5 @@ const (
 	NotifySubjectTextbookRequest = "textbook_request"
 	NotifySubjectTicket          = "ticket"
 	NotifySubjectLoan            = "loan"
+	NotifySubjectProfilePhoto    = "profile_photo"
 )

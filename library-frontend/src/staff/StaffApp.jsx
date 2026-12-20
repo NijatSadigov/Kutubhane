@@ -20,6 +20,7 @@ import Inventory from './pages/Inventory';
 import Members from './pages/Members';
 import Analytics from './pages/Analytics';
 import Moderation from './pages/Moderation';
+import PhotoQueue from './pages/PhotoQueue';
 import ClassReading from './pages/ClassReading';
 import { SchoolBranches, SchoolStaff, SchoolList } from './pages/SchoolSettings';
 import {
@@ -56,6 +57,7 @@ export default function StaffApp() {
         {/* Moderasiya — the other end of a reader's report. */}
         <Route path="moderation">
           <Route index element={<Moderation />} />
+          <Route path="photos" element={<PhotoQueue />} />
         </Route>
 
         {/* Sinif oxusu — one class's reading, for the teacher who takes it. */}

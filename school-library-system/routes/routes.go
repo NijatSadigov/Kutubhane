@@ -86,6 +86,13 @@ func Setup(app *fiber.App) {
 	// ===========================
 	api.Get("/works/:id/reviews", handlers.GetWorkReviews)
 	api.Get("/reviews/mine", handlers.GetMyReviews)
+
+	// How a reader presents themselves, and who may look. The photo goes into
+	// a queue rather than straight onto the profile: GetPhotoQueue below.
+	api.Get("/profile/settings", handlers.GetProfileSettings)
+	api.Put("/profile/settings", handlers.PutProfileSettings)
+	api.Post("/profile/photo", handlers.UploadProfilePhoto)
+	api.Delete("/profile/photo", handlers.DeleteProfilePhoto)
 	api.Post("/reviews", handlers.CreateReview)
 	api.Delete("/reviews/:id", handlers.DeleteReview)
 	api.Post("/reviews/:id/vote", handlers.VoteReview)
@@ -98,6 +105,12 @@ func Setup(app *fiber.App) {
 	api.Get("/moderation/reports", middleware.IsTeacher, handlers.GetModerationReports)
 	api.Put("/moderation/reports/:id", middleware.IsTeacher, handlers.ResolveModerationReport)
 	api.Put("/moderation/reviews/:id/unhide", middleware.IsTeacher, handlers.UnhideReview)
+
+	// Profile photos. A librarian's own pupils only, and a librarian rather
+	// than a teacher: it is the desk that answers for what a child's profile
+	// shows the rest of the school.
+	api.Get("/moderation/photos", middleware.IsLibrarian, handlers.GetPhotoQueue)
+	api.Put("/moderation/photos/:id", middleware.IsLibrarian, handlers.DecidePhoto)
 	api.Get("/community/reviews", handlers.GetRecentReviews)
 	api.Get("/community/top-reviewer", handlers.GetTopReviewer)
 

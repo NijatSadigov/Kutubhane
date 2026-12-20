@@ -46,6 +46,7 @@ export default function MyShelf() {
   // are waiting on Kitablarım so a reader learns it without going to look.
   const [reservations, setReservations] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [prefs, setPrefs] = useState(null);
   const [goal, setGoal] = useState(null);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState('');
@@ -73,7 +74,7 @@ export default function MyShelf() {
     if (!user?.id) return undefined;
     let alive = true;
     (async () => {
-      const [s, b, l, w, ow, fv, rv, gl, rw] = await Promise.allSettled([
+      const [s, b, l, w, ow, fv, rv, gl, rw, pf] = await Promise.allSettled([
         api.get('/shelf/summary'),
         api.get('/shelf/badges'),
         api.get(`/my-library/${user.id}`),
@@ -83,6 +84,7 @@ export default function MyShelf() {
         api.get('/my-reservations'),
         api.get('/shelf/goal'),
         api.get('/reviews/mine'),
+        api.get('/profile/settings'),
       ]);
       if (!alive) return;
       if (s.status === 'fulfilled') setSummary(s.value.data);
@@ -94,6 +96,7 @@ export default function MyShelf() {
       if (fv.status === 'fulfilled') setFavorites(fv.value.data || []);
       if (gl.status === 'fulfilled') setGoal(gl.value.data);
       if (rw.status === 'fulfilled') setReviews(rw.value.data || []);
+      if (pf.status === 'fulfilled') setPrefs(pf.value.data);
     })();
     return () => { alive = false; };
   }, [user, reloadKey]);
@@ -103,6 +106,16 @@ export default function MyShelf() {
   // The design shows a handle beside the name. Nothing stores one, so it is
   // the local part of their address — stable, theirs, and not invented.
   const handle = user?.email ? '@' + user.email.split('@')[0] : '';
+
+  // Their choices, or the defaults until they have made any.
+  const settings = prefs?.settings;
+  const avatarHex = prefs?.colors?.[settings?.avatar_color] || C.deep;
+  const banner = (prefs?.banners || []).find((b) => b.key === settings?.banner_key)
+    || (prefs?.banners || [])[0];
+  // Only an approved photo. A pending one is the reader's to see on the
+  // customise screen, where it is labelled as waiting; here it would read as
+  // their avatar, which is exactly what it is not yet.
+  const avatarPhoto = settings?.photo_status === 'APPROVED' ? settings.photo_url : '';
 
   const pinned = badges.filter((b) => b.pinned).slice(0, 3);
   const active = loans.filter((l) => !l.return_date);
@@ -173,7 +186,7 @@ export default function MyShelf() {
         background: '#fff', border: '1px solid ' + C.line, borderRadius: 20,
         overflow: 'hidden', boxShadow: CARD_SHADOW, order: 1,
       }}>
-        <SpineBanner titles={spineTitles} />
+        <SpineBanner titles={spineTitles} banner={banner} />
         {/* Only the avatar rides up over the banner. Pulling the whole row up,
             which worked against an 84px strip, puts the name on top of the
             spines now that the banner is 132px and has something in it. */}
@@ -181,12 +194,19 @@ export default function MyShelf() {
           padding: '0 32px 28px', display: 'flex', gap: 24, alignItems: 'flex-start',
           flexWrap: 'wrap',
         }}>
-          <span style={{
-            width: 104, height: 104, borderRadius: '50%', background: C.deep, color: '#fff',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: SERIF, fontWeight: 700, fontSize: 36,
-            boxShadow: '0 0 0 5px #fff', flexShrink: 0, marginTop: -44,
-          }}>{initials || '·'}</span>
+          {avatarPhoto ? (
+            <img src={assetUrl(avatarPhoto)} alt="" style={{
+              width: 104, height: 104, borderRadius: '50%', objectFit: 'cover',
+              boxShadow: '0 0 0 5px #fff', flexShrink: 0, marginTop: -44, display: 'block',
+            }} />
+          ) : (
+            <span style={{
+              width: 104, height: 104, borderRadius: '50%', background: avatarHex, color: '#fff',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontFamily: SERIF, fontWeight: 700, fontSize: 36,
+              boxShadow: '0 0 0 5px #fff', flexShrink: 0, marginTop: -44,
+            }}>{initials || '·'}</span>
+          )}
 
           <div style={{
             flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 8,
@@ -235,10 +255,21 @@ export default function MyShelf() {
             )}
           </div>
 
-          <button onClick={() => setEditing(true)} style={{
-            background: '#fff', color: C.deep, border: '1px solid ' + C.sky200, borderRadius: 10,
-            padding: '9px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-          }}>{t('mrb.acct.editProfile')}</button>
+          {/* Two different things, and they were one button. Name, address
+              and password are an account; the avatar, the banner and who may
+              look are a profile. */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 16 }}>
+            <button onClick={() => nav('/app/customise')} style={{
+              minHeight: 44, background: '#fff', color: C.slate, border: '1px solid ' + C.line,
+              borderRadius: 8, padding: '9px 16px', fontSize: 13, fontWeight: 700,
+              cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+            }}>{t('mrb.cust.title')}</button>
+            <button onClick={() => setEditing(true)} style={{
+              minHeight: 44, background: 'none', color: C.brand, border: 0,
+              padding: '9px 16px', fontSize: 13, fontWeight: 700,
+              cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+            }}>{t('mrb.acct.editProfile')}</button>
+          </div>
         </div>
 
       </section>
@@ -448,12 +479,17 @@ export default function MyShelf() {
 //
 // The design's preset banners, and the ones a badge unlocks, come with
 // customisation; this is what everybody starts with.
-function SpineBanner({ titles }) {
-  const pal = [C.deep, C.brand, '#7FC8C8', C.sky200, C.brandHi];
+function SpineBanner({ titles, banner }) {
+  // A chosen banner replaces the reader's own covers with its two colours:
+  // that is what choosing one means. The default, "Rəf", is their shelf.
+  const preset = banner && banner.key !== 'shelf' ? banner : null;
+  const pal = preset
+    ? [preset.c1, preset.c2]
+    : [C.deep, C.brand, '#7FC8C8', C.sky200, C.brandHi];
   const spines = [];
   for (let i = 0; i < 44; i++) {
     const title = titles[i % (titles.length || 1)] || '';
-    const own = i < titles.length;
+    const own = !preset && i < titles.length;
     // A hash of the title, so one book is one spine wherever it appears.
     let h = 0;
     for (let j = 0; j < title.length; j++) h = (h * 31 + title.charCodeAt(j)) % 9973;
@@ -462,12 +498,13 @@ function SpineBanner({ titles }) {
       w: 10 + (seed % 12),
       h: 52 + (seed % 40),
       c: own ? coverColors(title)[0] : pal[i % pal.length],
-      o: own ? 1 : 0.5,
+      o: own || preset ? 1 : 0.5,
     });
   }
   return (
     <div aria-hidden="true" style={{
-      height: 132, background: C.sky100, borderBottom: '1px solid ' + C.sky200,
+      height: 132, background: preset ? preset.bg : C.sky100,
+      borderBottom: '1px solid ' + (preset ? preset.bg : C.sky200),
       display: 'flex', alignItems: 'flex-end', gap: 3, padding: '0 32px', overflow: 'hidden',
     }}>
       {spines.map((s, i) => (

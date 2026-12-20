@@ -24,6 +24,8 @@ const SENTENCE = {
   TEXTBOOK_READY: 'notif.textbookReady',
   TICKET_REPLY: 'notif.ticketReply',
   LOAN_OVERDUE: 'notif.loanOverdue',
+  PHOTO_APPROVED: 'notif.photoApproved',
+  PHOTO_REJECTED: 'notif.photoRejected',
 };
 
 // Where pressing the row takes you. Keyed by subject rather than kind, because
@@ -47,6 +49,10 @@ function destination(n, role) {
       return role === 'manager' || role === 'admin'
         ? '/staff/support/inbox'
         : '/staff/support';
+    case 'profile_photo':
+      // Straight to the screen that shows the photo and its state, which is
+      // also the one place to replace it or go back to initials.
+      return staff ? null : '/app/customise';
     case 'loan':
       // A reader sees their loans on their shelf. A member of staff who somehow
       // holds one has no reader shelf to send them to.

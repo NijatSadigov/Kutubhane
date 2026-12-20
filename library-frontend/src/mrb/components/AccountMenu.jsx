@@ -5,7 +5,8 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api/axios';
+import api, { assetUrl } from '../../api/axios';
+import { useProfileLook } from '../useProfileLook';
 import { AuthContext } from '../../context/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { brand, slate, danger, radius, shadow, font } from '../theme';
@@ -15,6 +16,7 @@ export default function AccountMenu() {
   const { t } = useTranslation();
   const { user, logout } = useContext(AuthContext);
   const nav = useNavigate();
+  const look = useProfileLook();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const boxRef = useRef(null);
@@ -46,12 +48,18 @@ export default function AccountMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu" aria-expanded={open} title={name}
         style={{
-          width: 36, height: 36, borderRadius: '50%', background: brand.deep, color: '#fff',
+          width: 36, height: 36, borderRadius: '50%', background: look.hex, color: '#fff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 13, fontWeight: 800, border: 0, cursor: 'pointer',
-          boxShadow: '0 0 0 3px ' + brand.tint300, fontFamily: font.ui,
+          fontSize: 13, fontWeight: 800, border: 0, cursor: 'pointer', padding: 0,
+          boxShadow: '0 0 0 3px ' + brand.tint300, fontFamily: font.ui, overflow: 'hidden',
         }}
-      >{initials || '·'}</button>
+      >
+        {look.photo
+          ? <img src={assetUrl(look.photo)} alt="" style={{
+            width: '100%', height: '100%', objectFit: 'cover', display: 'block',
+          }} />
+          : (initials || '·')}
+      </button>
 
       {open && (
         <div role="menu" style={{

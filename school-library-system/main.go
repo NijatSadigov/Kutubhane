@@ -80,6 +80,8 @@ func main() {
 		&models.Notification{},
 		&models.Project{},
 		&models.ProjectUpdate{},
+		// How a reader presents themselves, and who may look.
+		&models.ProfileSettings{},
 	)
 	// 2b. Catalog integrity constraints that AutoMigrate cannot express.
 	//
@@ -123,6 +125,7 @@ func main() {
 	// 3. Ensure upload directories exist
 	os.MkdirAll("uploads/covers", 0o755)
 	os.MkdirAll("uploads/ebooks", 0o755)
+	os.MkdirAll("uploads/avatars", 0o755)
 
 	// 4. Setup App — larger body limit so book cover images and e-book PDFs fit.
 	app := fiber.New(fiber.Config{
@@ -158,6 +161,12 @@ func main() {
 	// downloadable in a click. They go through GET /api/ebook/:id now, which
 	// checks who is asking and whether the book is theirs to read.
 	app.Static("/uploads/covers", "./uploads/covers")
+	// Profile photos. Served like covers, but the filename is random rather
+	// than derived from the pupil: a photo still waiting to be checked must
+	// not be reachable by anyone who can guess a user id and a timestamp.
+	// The name is the only thing keeping it unlisted, so it is 16 bytes of
+	// crypto/rand — see UploadProfilePhoto.
+	app.Static("/uploads/avatars", "./uploads/avatars")
 
 	routes.Setup(app)
 
