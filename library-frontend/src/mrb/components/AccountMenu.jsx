@@ -3,6 +3,7 @@
 // at all.
 
 import { useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { AuthContext } from '../../context/AuthContext';
@@ -136,14 +137,29 @@ export function ProfileDialog({ onClose }) {
     } finally { setBusy(false); }
   };
 
-  return (
+  // Through a portal, onto the body.
+  //
+  // This dialog is opened from the avatar menu, which lives inside the
+  // header, and the header carries backdrop-filter: blur(8px). A filtered
+  // element becomes the containing block for its fixed descendants, so
+  // inset: 0 resolved against the 118px header rather than the window, and
+  // centring a 520px panel in 118px put its top at -201px — the heading and
+  // the name field were off the top of the screen with no way to scroll to
+  // them. The same dialog opened from the profile page was fine, which is
+  // what made it look like a mystery.
+  return createPortal(
     <div onClick={onClose} style={{
       position: 'fixed', inset: 0, background: 'rgba(15,23,42,.55)', zIndex: 95,
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+      overflowY: 'auto',
     }}>
       <div onClick={(e) => e.stopPropagation()} style={{
         background: '#fff', borderRadius: 18, boxShadow: shadow.modal,
         width: 'min(460px, 100%)', padding: 26, fontFamily: font.ui,
+        // Belt and braces: on a genuinely short screen — a phone in
+        // landscape — the form is taller than the window whatever contains
+        // it, and then it scrolls inside its own panel.
+        maxHeight: 'calc(100dvh - 40px)', overflowY: 'auto', margin: 'auto',
       }}>
         <h2 style={{ fontFamily: font.display, fontSize: 24, fontWeight: 700, margin: '0 0 18px' }}>
           {t('mrb.acct.editProfile')}
@@ -177,7 +193,8 @@ export function ProfileDialog({ onClose }) {
           <Button onClick={save} disabled={busy}>{t('common.save')}</Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
