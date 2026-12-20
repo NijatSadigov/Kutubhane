@@ -10,7 +10,7 @@
 // card of 48/36/1fr/auto/auto rows under sticky month strips; the 150px want
 // grid; the note cards; and the sidebar's genre mix and year goal.
 
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api, { assetUrl } from '../../api/axios';
 import { AuthContext } from '../../context/AuthContext';
@@ -21,7 +21,8 @@ import { genreLabel } from '../../i18n/genres';
 import { Toast, EmptyCard } from '../components/primitives';
 import { ProfileDialog } from '../components/AccountMenu';
 import { useSchoolLabel } from '../useSchoolLabel';
-import { C, SERIF, CARD_SHADOW, tr, attentionItems } from '../shelfTheme';
+import { C, SERIF, CARD_SHADOW, tr, attentionItems, toShelfBooks } from '../shelfTheme';
+import Bookshelf from '../components/Bookshelf';
 
 const SHAPES = {
   circle: 'circle(50% at 50% 50%)',
@@ -801,96 +802,82 @@ function LoanCard({ loan, t, nav, say, reload }) {
 //
 // readOnly is for books already finished and returned. There is nothing to
 // take off that shelf: it is a record of what happened.
+// A shelf you pull books off, rather than a row of flat covers.
+//
+// The design board has always shown these as books standing on a shelf; they
+// were a scrolling strip of covers because that is what was quick. Pulling
+// one out is also a better home for the two things that used to clutter each
+// cover: the remove control, which had to be drawn permanently because half
+// these readers are on a phone with no hover, and the re-read count.
 function Shelf({ title, items, t, nav, say, reload, empty, favoritesView, readOnly, count }) {
-  return (
-    <Panel title={title} count={count ?? items.length}>
-      {items.length === 0 ? <EmptyCard>{empty}</EmptyCard> : (
-        <div className="mrb-shelf-run" style={{
-          display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 6,
-        }}>
-          {items.map((it) => (
-            <ShelfBook
-              key={it.key || it.id} item={it} t={t} nav={nav} say={say}
-              reload={reload} favoritesView={favoritesView} readOnly={readOnly}
-            />
-          ))}
-        </div>
-      )}
-    </Panel>
-  );
-}
+  const [openId, setOpenId] = useState(null);
+  const books = useMemo(() => toShelfBooks(items), [items]);
+  const current = books.find((b) => b.id === openId)?.item;
 
-function ShelfBook({ item: it, t, nav, say, reload, favoritesView, readOnly }) {
-  const [bg, fg] = coverColors(it.title || '');
-  const open = () => it.edition_id && nav(`/app/book/${it.edition_id}`);
-
-  // The only way to clear a shelf. The book page can drop a want-list entry
-  // or a favourite, but nothing there clears OWNED — so taking this away with
-  // the grid would have stranded every book a reader ever marked as their own.
-  const remove = async (e) => {
-    e.stopPropagation();
+  const remove = async () => {
+    if (!current) return;
     try {
       await api.post('/shelf', favoritesView
-        ? { work_id: it.work_id, favorite: false }
-        : { work_id: it.work_id, status: '' });
+        ? { work_id: current.work_id, favorite: false }
+        : { work_id: current.work_id, status: '' });
       say(t('mrb.shelf.removed'));
+      setOpenId(null);
       reload();
     } catch { say(t('msg.opFailed')); }
   };
 
   return (
-    <div style={{ width: 104, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ position: 'relative' }}>
-        <button
-          onClick={open}
-          title={it.title}
-          style={{
-            display: 'block', width: 104, padding: 0, border: 0, background: 'none',
-            cursor: it.edition_id ? 'pointer' : 'default', textAlign: 'left',
-          }}
-        >
-          {it.cover_url ? (
-            <img src={assetUrl(it.cover_url)} alt={it.title || ''} style={{
-              width: 104, aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, display: 'block',
-              boxShadow: 'inset 4px 0 0 rgba(255,255,255,0.14), 0 6px 16px rgba(15,23,42,0.14)',
-            }} />
-          ) : (
-            <div style={{
-              width: 104, aspectRatio: '2/3', background: bg, color: fg, borderRadius: 8,
-              boxSizing: 'border-box', padding: '10px 9px', display: 'flex',
-              flexDirection: 'column', justifyContent: 'space-between',
-              boxShadow: 'inset 4px 0 0 rgba(255,255,255,0.14), 0 6px 16px rgba(15,23,42,0.14)',
-            }}>
-              <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14, lineHeight: 1.18 }}>
-                {it.title}
-              </div>
-              <div style={{
-                fontSize: 8, fontWeight: 700, letterSpacing: '0.08em',
-                textTransform: 'uppercase', opacity: 0.85,
-              }}>{it.author}</div>
-            </div>
-          )}
-        </button>
-        {/* Read more than once. Without it the shelf would quietly show one
-            cover where the statistic beside it counted two finishings. */}
-        {it.times > 1 && (
-          <span title={t('mrb.shelf.timesRead', { n: it.times })} style={{
-            position: 'absolute', top: 6, right: 6, background: C.deep, color: '#fff',
-            borderRadius: 999, padding: '2px 7px', fontSize: 11, fontWeight: 800,
-          }}>×{it.times}</span>
-        )}
-        {!readOnly && (
-          // Always drawn, never hover-only: half these readers are on a phone.
-          <button onClick={remove} aria-label={t('common.delete')} style={{
-            position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: '50%',
-            background: 'rgba(255,255,255,0.94)', color: C.body, border: '1px solid ' + C.line,
-            fontSize: 12, lineHeight: 1, cursor: 'pointer', fontFamily: 'inherit',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>✕</button>
-        )}
-      </div>
-      <div style={{ fontSize: 12, color: C.body, lineHeight: 1.35 }}>{it.title}</div>
-    </div>
+    <Panel title={title} count={count ?? items.length}>
+      {items.length === 0 ? <EmptyCard>{empty}</EmptyCard> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <Bookshelf
+            books={books} label={title} height={190}
+            value={openId} onValueChange={setOpenId}
+          />
+          {/* The pulled-out book's own strip. One book is out at a time, so
+              these controls belong to it and nothing has to be crammed onto
+              a cover 34px wide. */}
+          <div style={{
+            minHeight: 44, display: 'flex', alignItems: 'center', gap: 10,
+            flexWrap: 'wrap', paddingTop: 2,
+          }}>
+            {current ? (
+              <>
+                <span style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>
+                  {current.title}
+                </span>
+                {current.author && (
+                  <span style={{ fontSize: 13, color: C.dim }}>{current.author}</span>
+                )}
+                {current.times > 1 && (
+                  <span style={{
+                    background: C.deep, color: '#fff', borderRadius: 999,
+                    padding: '2px 8px', fontSize: 11, fontWeight: 800,
+                  }}>{t('mrb.shelf.timesRead', { n: current.times })}</span>
+                )}
+                <span style={{ flex: 1 }} />
+                {current.edition_id && (
+                  <button onClick={() => nav(`/app/book/${current.edition_id}`)} style={{
+                    minHeight: 36, background: C.brand, color: '#fff', border: 0,
+                    borderRadius: 8, padding: '7px 14px', fontSize: 13, fontWeight: 700,
+                    cursor: 'pointer', fontFamily: 'inherit',
+                  }}>{t('mrb.shelf.openBook')}</button>
+                )}
+                {!readOnly && (
+                  <button onClick={remove} style={{
+                    minHeight: 36, background: 'none', color: C.coralFg, border: 0,
+                    padding: '7px 10px', fontSize: 13, fontWeight: 700,
+                    cursor: 'pointer', fontFamily: 'inherit',
+                  }}>{t('mrb.shelf.removeFrom')}</button>
+                )}
+              </>
+            ) : (
+              <span style={{ fontSize: 12, color: C.mute }}>{t('mrb.shelf.pullHint')}</span>
+            )}
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }
 

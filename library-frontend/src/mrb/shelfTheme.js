@@ -1,3 +1,5 @@
+import { coverColors } from './theme';
+
 // The palette and small helpers shared by the two halves of a reader's own
 // pages: Mənim rəfim (who they are) and Kitablarım (what they owe).
 //
@@ -45,4 +47,28 @@ export function attentionItems(loans, reservations) {
   );
   const ready = (reservations || []).filter((r) => r.status_code === 'APPROVED');
   return { late, ready, count: late.length + ready.length };
+}
+
+// Spine widths vary so a shelf does not read as a comb. Derived from the
+// title, so a given book is always the same width — a thickness that changed
+// between two loads of the same shelf would be unsettling.
+export function thicknessFor(title) {
+  let h = 0;
+  for (let i = 0; i < (title || '').length; i++) h = (h * 31 + title.charCodeAt(i)) % 997;
+  return 26 + (h % 5) * 6; // 26, 32, 38, 44, 50
+}
+
+// Turn a shelf row into books. Exported so every caller builds them the same
+// way: spine colour from the same hash the flat covers used, so a book keeps
+// its colour wherever it is shown.
+export function toShelfBooks(items) {
+  return (items || []).map((it, i) => ({
+    id: String(it.key || it.id || it.work_id || i),
+    title: it.title || '—',
+    author: it.author || '',
+    color: coverColors(it.title || '')[0],
+    coverImage: it.cover_url || '',
+    thickness: thicknessFor(it.title || ''),
+    item: it,
+  }));
 }
