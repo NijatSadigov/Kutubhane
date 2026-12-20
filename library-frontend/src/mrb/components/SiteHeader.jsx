@@ -26,6 +26,15 @@ const MEMBER_NAV = [
   { key: 'catalogue', path: '/app/catalogue', labelKey: 'mrb.nav.catalogue' },
   { key: 'challenges', path: '/app/challenges', labelKey: 'mrb.nav.challenges' },
   { key: 'shelf', path: '/app/shelf', labelKey: 'mrb.nav.shelf' },
+  // The workspace half of a reader's own pages: what is out, reserved,
+  // requested, and the diary.
+  //
+  // The design puts a count on this item, and it should have one — but the
+  // header fetches nothing today, and two requests per page render to learn
+  // that nothing is overdue is the wrong trade. Until one endpoint can answer
+  // it, the count lives where the data already is: the amber strip on the
+  // profile, and the tab on the page itself.
+  { key: 'books', path: '/app/books', labelKey: 'mrb.nav.books' },
 ];
 
 export default function SiteHeader({ guest = false, tail = null, schoolPill = null, onNavigateHome }) {
@@ -84,9 +93,50 @@ export default function SiteHeader({ guest = false, tail = null, schoolPill = nu
     { key: 'schools', labelKey: 'mrb.land.nav.forSchools', onClick: toSection('for-schools') },
   ];
 
+  // Below 860px the nav scrolls sideways rather than wrapping (responsive.css),
+  // and with five destinations roughly a third of it is off-screen on a phone.
+  // Starting that scroller at nought means a reader standing on Kitablarım
+  // cannot see which page they are on. So the current one is scrolled into
+  // view — the ordinary behaviour of a scrolling tab bar, and the thing that
+  // makes the fifth item discoverable at all until the mobile header gets the
+  // menu button and badged shortcut the design gives it.
+  const navRef = useRef(null);
+  const activeNavRef = useRef(null);
+
   const activeKey = loc.pathname === '/app' ? 'discover'
     : MEMBER_NAV.find((n) => n.path !== '/app' && loc.pathname.startsWith(n.path))?.key
     || (loc.pathname.startsWith('/app/book') ? 'catalogue' : '');
+
+  useEffect(() => {
+    let cancelled = false;
+    const bring = () => {
+      const nav = navRef.current;
+      const el = activeNavRef.current;
+      if (cancelled || !nav || !el || nav.scrollWidth <= nav.clientWidth) return;
+      // Measured as rectangles rather than offsetLeft: the nav sets no
+      // position, so offsetLeft is counted from the header and centring on
+      // it lands in the wrong place.
+      const navBox = nav.getBoundingClientRect();
+      const elBox = el.getBoundingClientRect();
+      // Set outright rather than scrollBy({behavior:'smooth'}): this lands
+      // during the first paints of a page, where the re-render that follows
+      // cancels an animated scroll before it arrives. There is nothing to
+      // animate anyway — the reader has only just got here.
+      nav.scrollLeft += (elBox.left - navBox.left) - (navBox.width - elBox.width) / 2;
+    };
+    // After the webfonts land, not before. Noto Sans arrives from Google and
+    // the labels are measurably wider in it than in the fallback: run this on
+    // mount alone and the nav does not overflow yet, so it decides there is
+    // nothing to scroll and the reader never sees the page they are on.
+    bring();
+    if (document.fonts?.ready) document.fonts.ready.then(bring);
+    return () => { cancelled = true; };
+    // guest is in here because the ref only attaches to a member's nav: while
+    // AuthContext is still refetching the user this renders as a guest, the
+    // active item has no ref, and an effect keyed on activeKey alone would
+    // have run and given up before the real nav existed.
+  }, [activeKey, guest]);
+
 
   return (
     <header style={{
@@ -112,12 +162,13 @@ export default function SiteHeader({ guest = false, tail = null, schoolPill = nu
 
         {schoolPill}
 
-        <nav className="mrb-nav" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <nav className="mrb-nav" ref={navRef} style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {(guest ? guestNav : MEMBER_NAV).map((n) => {
             const active = !guest && activeKey === n.key;
             return (
               <button
                 key={n.key} className="mrb-tap"
+                ref={active ? activeNavRef : undefined}
                 onClick={n.onClick || (() => nav(n.path))}
                 style={{
                   background: active ? brand.tint100 : 'transparent',

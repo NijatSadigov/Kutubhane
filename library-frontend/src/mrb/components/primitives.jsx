@@ -234,6 +234,21 @@ export function SectionTitle({ children, sub }) {
   );
 }
 
+// What a shelf says when there is nothing on it.
+//
+// Shared because Mənim rəfim and Kitablarım are two screens of mostly empty
+// lists for a reader who joined last week, and an empty list that looks
+// different on each of them reads as two different products.
+export function EmptyCard({ children }) {
+  return (
+    <div style={{
+      border: '1px dashed ' + brand.tint200, background: brand.tint50,
+      borderRadius: radius.card, padding: 40, textAlign: 'center',
+      fontSize: 14, color: slate.body, lineHeight: 1.6,
+    }}>{children}</div>
+  );
+}
+
 /* ----------------------------------------------------------------- toast */
 
 export function Toast({ message }) {

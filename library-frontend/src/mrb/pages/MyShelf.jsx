@@ -15,25 +15,13 @@ import { useNavigate } from 'react-router-dom';
 import api, { assetUrl } from '../../api/axios';
 import { AuthContext } from '../../context/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { fmtDate, fmtDayMonth, fmtMonthYear, fmtNum, daysUntil } from '../../i18n/dates';
+import { fmtDate, fmtMonthYear, fmtNum, daysUntil } from '../../i18n/dates';
 import { coverColors, genreColors } from '../theme';
 import { genreLabel } from '../../i18n/genres';
-import { Toast } from '../components/primitives';
+import { Toast, EmptyCard } from '../components/primitives';
 import { ProfileDialog } from '../components/AccountMenu';
 import { useSchoolLabel } from '../useSchoolLabel';
-import { ReservationsTab, RequestsTab } from '../components/BookingTabs';
-
-const C = {
-  ink: '#0F172A', body: '#475569', slate: '#334155', dim: '#64748B', mute: '#94A3B8',
-  line: '#E2E8F0', line2: '#CBD5E1', wash: '#F8FAFC', surface: '#F1F5F9',
-  tint: '#F1F8F7', sky100: '#DCECEC', sky200: '#AFD4D4',
-  deep: '#0E3159', brand: '#397D7D', brandHi: '#2E6565',
-  coralBg: '#FFF1EE', coralBorder: '#FFD6CF', coralFg: '#B4232A',
-  warnBg: '#FEF3C7', warnBorder: '#FDE68A', warnFg: '#92400E',
-  noteBg: '#FFFDF5', noteBorder: '#FDE68A',
-};
-const SERIF = "'Source Serif 4', Georgia, serif";
-const CARD_SHADOW = '0 1px 2px rgba(15,23,42,0.04), 0 8px 24px rgba(15,23,42,0.04)';
+import { C, SERIF, CARD_SHADOW, tr, attentionItems } from '../shelfTheme';
 
 const SHAPES = {
   circle: 'circle(50% at 50% 50%)',
@@ -52,13 +40,12 @@ export default function MyShelf() {
   const [summary, setSummary] = useState(null);
   const [badges, setBadges] = useState([]);
   const [loans, setLoans] = useState([]);
-  const [diary, setDiary] = useState([]);
   const [want, setWant] = useState([]);
   const [owned, setOwned] = useState([]);
   const [favorites, setFavorites] = useState([]);
-  const [notes, setNotes] = useState([]);
+  // Not shown here, only counted: the strip at the top says how many things
+  // are waiting on Kitablarım so a reader learns it without going to look.
   const [reservations, setReservations] = useState([]);
-  const [requests, setRequests] = useState([]);
   const [goal, setGoal] = useState(null);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState('');
@@ -86,28 +73,22 @@ export default function MyShelf() {
     if (!user?.id) return undefined;
     let alive = true;
     (async () => {
-      const [s, b, l, d, w, n, ow, fv, rv, rq, gl] = await Promise.allSettled([
+      const [s, b, l, w, ow, fv, rv, gl] = await Promise.allSettled([
         api.get('/shelf/summary'),
         api.get('/shelf/badges'),
         api.get(`/my-library/${user.id}`),
-        api.get(`/student/${user.id}/reading`),
         api.get('/shelf', { params: { status: 'WANT' } }),
-        api.get('/notes'),
         api.get('/shelf', { params: { status: 'OWNED' } }),
         api.get('/shelf', { params: { favorite: 'true' } }),
         api.get('/my-reservations'),
-        api.get('/book-requests/mine'),
         api.get('/shelf/goal'),
       ]);
       if (!alive) return;
       if (s.status === 'fulfilled') setSummary(s.value.data);
       if (b.status === 'fulfilled') setBadges(b.value.data || []);
       if (l.status === 'fulfilled') setLoans(l.value.data || []);
-      if (d.status === 'fulfilled') setDiary(d.value.data?.logs || []);
       if (w.status === 'fulfilled') setWant(w.value.data || []);
-      if (n.status === 'fulfilled') setNotes(n.value.data || []);
       if (rv.status === 'fulfilled') setReservations(rv.value.data || []);
-      if (rq.status === 'fulfilled') setRequests(rq.value.data || []);
       if (ow.status === 'fulfilled') setOwned(ow.value.data || []);
       if (fv.status === 'fulfilled') setFavorites(fv.value.data || []);
       if (gl.status === 'fulfilled') setGoal(gl.value.data);
@@ -123,9 +104,7 @@ export default function MyShelf() {
 
   const pinned = badges.filter((b) => b.pinned).slice(0, 3);
   const active = loans.filter((l) => !l.return_date);
-  const openReservations = reservations.filter(
-    (r) => r.status_code === 'PENDING' || r.status_code === 'APPROVED',
-  );
+  const waiting = attentionItems(loans, reservations);
 
   // The prototype's three pills: where they read, their year group, and the
   // level they actually read at. The streak is a statistic below and a pill in
@@ -147,15 +126,14 @@ export default function MyShelf() {
     });
   }
 
+  // Four, not eight. The other four were never this screen's job: a late
+  // book, a reservation waiting at the desk, a request under consideration
+  // and the diary are all things to do, and they live on Kitablarım now.
   const TABS = [
     ['reading', t('mrb.shelf.reading'), active.length],
-    ['reservations', t('mrb.shelf.reservations'), openReservations.length],
-    ['owned', t('mrb.shelf.owned'), owned.length],
     ['favorites', t('mrb.shelf.favorites'), favorites.length],
     ['want', t('mrb.shelf.want'), want.length],
-    ['diary', t('mrb.shelf.diary'), diary.length],
-    ['requests', t('mrb.shelf.requests'), requests.length],
-    ['notes', t('mrb.shelf.notes'), notes.length],
+    ['owned', t('mrb.shelf.owned'), owned.length],
   ];
 
   const earned = badges.filter((b) => b.earned).length;
@@ -334,6 +312,39 @@ export default function MyShelf() {
         )}
       </section>
 
+      {/* ----------------------------------------------- what is waiting */}
+      {/* The one place the workspace reaches back into the profile.
+          Moving the late books and the ready reservations to another screen
+          would otherwise mean a child only finds out a book is overdue by
+          going to look, so the profile keeps the count and the way there —
+          and nothing else: no list, no severity, no colour beyond the amber. */}
+      {waiting.count > 0 && (
+        <section style={{
+          order: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px',
+          background: C.warnBg, border: '1px solid ' + C.warnBorder, borderRadius: 12,
+          padding: '12px 16px',
+        }}>
+          <span style={{ fontSize: 13, fontWeight: 800, color: C.warnFg }}>
+            {t('mrb.shelf.waiting')}
+          </span>
+          {waiting.late.length > 0 && (
+            <span style={{ fontSize: 13, color: C.warnFg }}>
+              {t('mrb.shelf.waitingLate', { n: waiting.late.length })}
+            </span>
+          )}
+          {waiting.ready.length > 0 && (
+            <span style={{ fontSize: 13, color: C.warnFg }}>
+              {t('mrb.shelf.waitingReady', { n: waiting.ready.length })}
+            </span>
+          )}
+          <button onClick={() => nav('/app/books')} style={{
+            marginLeft: 'auto', minHeight: 36, background: 'none', border: 0, padding: 0,
+            color: C.warnFg, fontSize: 13, fontWeight: 800, cursor: 'pointer',
+            fontFamily: 'inherit',
+          }}>{t('mrb.shelf.waitingGo')}</button>
+        </section>
+      )}
+
       {/* ------------------------------------------------ tabs + sidebar */}
       <section style={{
         display: 'flex', flexWrap: 'wrap', gap: 28, alignItems: 'flex-start', order: 2,
@@ -365,13 +376,9 @@ export default function MyShelf() {
           </div>
 
           {tab === 'reading' && <CurrentlyReading loans={active} t={t} nav={nav} say={say} reload={load} />}
-          {tab === 'reservations' && <ReservationsTab items={reservations} t={t} say={say} reload={load} />}
-          {tab === 'requests' && <RequestsTab items={requests} t={t} say={say} reload={load} />}
-          {tab === 'diary' && <DiaryHistory logs={diary} t={t} nav={nav} />}
+          {tab === 'favorites' && <ShelfGrid items={favorites} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noFavorites')} favoritesView />}
           {tab === 'want' && <ShelfGrid items={want} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noWant')} />}
           {tab === 'owned' && <ShelfGrid items={owned} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noOwned')} />}
-          {tab === 'favorites' && <ShelfGrid items={favorites} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noFavorites')} favoritesView />}
-          {tab === 'notes' && <NotesTab notes={notes} t={t} say={say} reload={load} />}
         </div>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: '1 1 300px' }}>
@@ -637,83 +644,6 @@ function LoanCard({ loan, t, nav, say, reload }) {
   );
 }
 
-/* ------------------------------------------------------------- the diary */
-
-function DiaryHistory({ logs, t, nav }) {
-  if (logs.length === 0) return <EmptyCard>{t('mrb.shelf.noDiary')}</EmptyCard>;
-
-  // Grouped by month, as the design specifies.
-  const groups = [];
-  logs.forEach((l) => {
-    const d = new Date(l.created_at);
-    const key = fmtMonthYear(d);
-    const g = groups.find((x) => x.key === key);
-    if (g) g.rows.push(l); else groups.push({ key, rows: [l] });
-  });
-
-  return (
-    <div style={{ background: '#fff', border: '1px solid ' + C.line, borderRadius: 16, overflow: 'hidden' }}>
-      {groups.map((g) => (
-        <div key={g.key}>
-          <div style={{
-            background: C.wash, borderBottom: '1px solid ' + C.line, padding: '10px 20px',
-            fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase',
-            color: C.deep,
-          }}>{g.key}</div>
-          {g.rows.map((l) => {
-            const [bg] = coverColors(l.book_title || '');
-            return (
-              <div key={l.id} style={{
-                display: 'grid', gridTemplateColumns: '48px 36px minmax(0,1fr) auto',
-                gap: 16, alignItems: 'center', padding: '12px 20px',
-                borderBottom: '1px solid ' + C.surface,
-              }}>
-                <div style={{
-                  fontFamily: SERIF, fontSize: 24, fontWeight: 700, color: C.ink, textAlign: 'center',
-                }}>{new Date(l.created_at).getDate()}</div>
-                {/* The real cover where there is one, the generated colour
-                    where there is not — the same pair of cases the catalogue
-                    and the loan cards draw, so one row of the diary does not
-                    end up the only place in the app still showing a block for
-                    a book whose cover we have. */}
-                {l.cover_url ? (
-                  <img src={assetUrl(l.cover_url)} alt="" style={{
-                    width: 36, aspectRatio: '2/3', objectFit: 'cover', borderRadius: 3,
-                    display: 'block', boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
-                  }} />
-                ) : (
-                  <span style={{
-                    width: 36, aspectRatio: '2/3', background: bg, borderRadius: 3,
-                    boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
-                  }} />
-                )}
-                <button
-                  onClick={() => l.edition_id && nav(`/app/book/${l.edition_id}`)}
-                  style={{
-                    background: 'none', border: 0, padding: 0, textAlign: 'left',
-                    cursor: l.edition_id ? 'pointer' : 'default', minWidth: 0, fontFamily: 'inherit',
-                  }}
-                >
-                  <div style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>
-                    {l.book_title || t('mrb.shelf.reachedPage', { n: l.page })}
-                  </div>
-                  <div style={{ fontSize: 12, color: C.dim }}>
-                    {[l.author, t('mrb.shelf.reachedPage', { n: l.page }), l.note]
-                      .filter(Boolean).join(' · ')}
-                  </div>
-                </button>
-                <span style={{ fontSize: 12, color: C.mute, whiteSpace: 'nowrap' }}>
-                  {fmtDayMonth(l.created_at)}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /* --------------------------------------------------------- shelf grids */
 
 // One grid serves "I own this", "want to read" and "favourites" — they differ
@@ -790,55 +720,6 @@ function ShelfGrid({ items, t, nav, say, reload, empty, favoritesView }) {
                   padding: '6px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
                 }}
               >✕</button>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------- the notes */
-
-function NotesTab({ notes, t, say, reload }) {
-  if (notes.length === 0) return <EmptyCard>{t('mrb.shelf.noNotes')}</EmptyCard>;
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {notes.map((n) => {
-        const [bg] = coverColors(n.work?.title || '');
-        return (
-          <div key={n.id} style={{
-            background: C.noteBg, border: '1px solid ' + C.noteBorder, borderRadius: 16,
-            padding: 20, display: 'flex', gap: 16,
-          }}>
-            <span style={{
-              width: 44, aspectRatio: '2/3', background: bg, borderRadius: 3, flexShrink: 0,
-              boxShadow: '0 2px 6px rgba(15,23,42,0.15)',
-            }} />
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <strong style={{ fontFamily: SERIF, fontSize: 17 }}>{n.work?.title || '—'}</strong>
-                <span style={{
-                  background: C.warnBg, color: C.warnFg, borderRadius: 999, padding: '2px 10px',
-                  fontSize: 11, fontWeight: 700,
-                }}>🔒 {t('mrb.shelf.privateNote')}</span>
-                <span style={{ fontSize: 12, color: C.mute, marginLeft: 'auto' }}>
-                  {n.created_at || n.updated_at
-                    ? fmtDate(n.created_at || n.updated_at)
-                    : ''}
-                </span>
-              </div>
-              <p style={{
-                margin: 0, fontSize: 14, lineHeight: 1.6, color: C.slate,
-                textWrap: 'pretty', whiteSpace: 'pre-wrap',
-              }}>{n.text}</p>
-              <button onClick={async () => {
-                try { await api.delete(`/notes/${n.id}`); say(t('mrb.shelf.noteDeleted')); reload(); }
-                catch { say(t('msg.opFailed')); }
-              }} style={{
-                alignSelf: 'flex-start', background: 'none', border: 0, padding: 0,
-                fontSize: 12, color: C.dim, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-              }}>{t('common.delete')}</button>
             </div>
           </div>
         );
@@ -977,20 +858,6 @@ function GoalCard({ goal, t, say, reload }) {
 // Badge names and descriptions are seeded in the database in English. Translate
 // them by code where a translation exists, and fall back to the seeded text so
 // a badge added later still reads sensibly.
-function tr(t, key, fallback) {
-  const out = t(key);
-  return out === key ? fallback : out;
-}
-
-function EmptyCard({ children }) {
-  return (
-    <div style={{
-      border: '1px dashed ' + C.sky200, background: C.tint, borderRadius: 16,
-      padding: 40, textAlign: 'center', fontSize: 14, color: C.body, lineHeight: 1.6,
-    }}>{children}</div>
-  );
-}
-
 /* ------------------------------------------------------------------ bio */
 
 // The line under the name. The prototype has one ("Sci-fi first, classics
