@@ -27,10 +27,17 @@ type ReviewView struct {
 	Spoiler   bool      `json:"spoiler"`
 	CreatedAt time.Time `json:"created_at"`
 
-	AuthorName     string `json:"author_name"`
-	AuthorInitials string `json:"author_initials"`
-	AuthorSub      string `json:"author_sub"`  // "9-B · Nizami"
-	AuthorRole     string `json:"author_role"` // student, librarian, manager, admin
+	// Who wrote it, so a card can link to their profile. The profile
+	// endpoint decides whether the viewer may actually open it; this is an
+	// id, not permission.
+	AuthorID uint `json:"author_id"`
+	// Whether this viewer may actually open that profile. A name is only a
+	// link when the link leads somewhere.
+	AuthorProfileOpen bool   `json:"author_profile_open"`
+	AuthorName        string `json:"author_name"`
+	AuthorInitials    string `json:"author_initials"`
+	AuthorSub         string `json:"author_sub"`  // "9-B · Nizami"
+	AuthorRole        string `json:"author_role"` // student, librarian, manager, admin
 
 	Helpful    int  `json:"helpful"`
 	IVoted     bool `json:"i_voted"`
@@ -204,11 +211,18 @@ func decorateReviews(reviews []models.Review, uid uint, withReplies bool) []Revi
 
 	people := resolvePeople(userIDs)
 
+	authorIDs := make([]uint, 0, len(userIDs))
+	for id := range userIDs {
+		authorIDs = append(authorIDs, id)
+	}
+	canOpen := openProfiles(uid, authorIDs)
+
 	for _, r := range reviews {
 		p := people[r.UserID]
 		v := ReviewView{
 			ID: r.ID, WorkID: r.WorkID, EditionID: r.EditionID,
 			Rating: r.Rating, Text: r.Text, Spoiler: r.Spoiler, CreatedAt: r.CreatedAt,
+			AuthorID: r.UserID, AuthorProfileOpen: canOpen[r.UserID],
 			AuthorName: p.name, AuthorInitials: initialsOf(p.name),
 			AuthorSub: p.sub, AuthorRole: p.role,
 			Helpful: voteBy[r.ID], IVoted: mine[r.ID], IsMine: r.UserID == uid,

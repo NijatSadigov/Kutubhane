@@ -93,6 +93,10 @@ func Setup(app *fiber.App) {
 	api.Put("/profile/settings", handlers.PutProfileSettings)
 	api.Post("/profile/photo", handlers.UploadProfilePhoto)
 	api.Delete("/profile/photo", handlers.DeleteProfilePhoto)
+
+	// Somebody else's profile. The only place a shelf is built for a person
+	// who is not its owner, so the only place the visibility toggles bite.
+	api.Get("/profiles/:id", handlers.GetPublicProfile)
 	api.Post("/reviews", handlers.CreateReview)
 	api.Delete("/reviews/:id", handlers.DeleteReview)
 	api.Post("/reviews/:id/vote", handlers.VoteReview)

@@ -13,6 +13,7 @@ import BookDetail from './pages/BookDetail';
 import MyShelf from './pages/MyShelf';
 import MyBooks from './pages/MyBooks';
 import ProfileCustomise from './pages/ProfileCustomise';
+import ReaderProfile from './pages/ReaderProfile';
 import Challenges from './pages/Challenges';
 import Reader from './pages/Reader';
 
@@ -36,6 +37,7 @@ export default function MrbApp() {
               <Route path="shelf" element={<MyShelf />} />
               <Route path="books" element={<MyBooks />} />
               <Route path="customise" element={<ProfileCustomise />} />
+              <Route path="reader/:id" element={<ReaderProfile />} />
             </Routes>
           </AppShell>
         )}

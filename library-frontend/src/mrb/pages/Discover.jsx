@@ -550,6 +550,11 @@ function PostCard({ row, t, nav, reload, say }) {
   // most rows, and without the fallback the title, the cover and the replies
   // button were all buttons that did nothing at all.
   const edition = r.edition_id || row.edition_id;
+  // Only where the server says this viewer may actually open it: a link
+  // onto "not available" is a worse answer than a name that is plain text.
+  const profile = r.author_id && r.author_profile_open
+    ? () => nav(`/app/reader/${r.author_id}`)
+    : null;
   const open = () => edition && nav(`/app/book/${edition}`);
 
   return (
@@ -558,11 +563,29 @@ function PostCard({ row, t, nav, reload, say }) {
       display: 'grid', gridTemplateColumns: '44px minmax(0,1fr) 76px', gap: 16,
       boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
     }}>
-      <Avatar initials={r.author_initials} size={44} bg={C.deep} ring={false} />
+      {/* Staff have no reader profile to open, so only a pupil's name is a
+          link. Whether this particular visitor may actually see it is the
+          profile endpoint's call, not something to guess from here. */}
+      {profile ? (
+        <button onClick={profile} title={t('mrb.pub.viewProfile')} style={{
+          border: 0, background: 'none', padding: 0, cursor: 'pointer',
+        }}>
+          <Avatar initials={r.author_initials} size={44} bg={C.deep} ring={false} />
+        </button>
+      ) : (
+        <Avatar initials={r.author_initials} size={44} bg={C.deep} ring={false} />
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: C.dim }}>
-          <strong style={{ color: C.ink, fontSize: 14 }}>{r.author_name}</strong>
+          {profile ? (
+            <button onClick={profile} style={{
+              border: 0, background: 'none', padding: 0, cursor: 'pointer',
+              color: C.ink, fontSize: 14, fontWeight: 700, fontFamily: 'inherit',
+            }}>{r.author_name}</button>
+          ) : (
+            <strong style={{ color: C.ink, fontSize: 14 }}>{r.author_name}</strong>
+          )}
           {r.author_sub && <><span>·</span><span>{r.author_sub}</span></>}
         </div>
 

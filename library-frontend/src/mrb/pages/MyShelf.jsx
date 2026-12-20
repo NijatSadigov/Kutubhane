@@ -265,6 +265,17 @@ export default function MyShelf() {
               borderRadius: 8, padding: '9px 16px', fontSize: 13, fontWeight: 700,
               cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
             }}>{t('mrb.cust.title')}</button>
+            {/* Settings described in words are easy to get wrong. This is
+                the same page a classmate gets, so a child can check rather
+                than guess. Only pupils have one: a librarian's profile is
+                not a shelf anybody visits. */}
+            {user?.student && (
+              <button onClick={() => nav(`/app/reader/${user.id}`)} style={{
+                minHeight: 44, background: 'none', color: C.slate, border: 0,
+                padding: '9px 16px', fontSize: 13, fontWeight: 700,
+                cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+              }}>{t('mrb.pub.previewLink')}</button>
+            )}
             <button onClick={() => setEditing(true)} style={{
               minHeight: 44, background: 'none', color: C.brand, border: 0,
               padding: '9px 16px', fontSize: 13, fontWeight: 700,
