@@ -594,6 +594,64 @@ func GetRecentReviews(c *fiber.Ctx) error {
 	return c.JSON(out)
 }
 
+// GetMyReviews is the reader's own reviews, newest first: the "Rəylərim"
+// section of their profile.
+//
+// Their own hidden reviews are included. A reader who had a review taken down
+// should see that it is gone rather than find it silently missing, and the
+// view carries the flag so the page can say so; nobody else is served it.
+// Titles and covers are resolved in two queries, not one per row, the same way
+// GetRecentReviews does it.
+func GetMyReviews(c *fiber.Ctx) error {
+	uid, err := currentUserID(c)
+	if err != nil {
+		return c.Status(401).JSON(fiber.Map{"error": "Not signed in"})
+	}
+	limit, _ := strconv.Atoi(c.Query("limit", "50"))
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+
+	var reviews []models.Review
+	database.DB.Where("user_id = ?", uid).
+		Order("created_at desc").Limit(limit).Find(&reviews)
+
+	views := decorateReviews(reviews, uid, false)
+
+	hidden := map[uint]bool{}
+	workIDs := make([]uint, 0, len(reviews))
+	for _, r := range reviews {
+		hidden[r.ID] = r.Hidden
+		workIDs = append(workIDs, r.WorkID)
+	}
+
+	titles := map[uint]string{}
+	covers := map[uint]string{}
+	if len(workIDs) > 0 {
+		var works []models.Work
+		database.DB.Where("id IN ?", workIDs).Find(&works)
+		for _, w := range works {
+			titles[w.ID] = w.Title
+		}
+		var eds []models.Edition
+		database.DB.Where("work_id IN ? AND cover_url <> ''", workIDs).Find(&eds)
+		for _, e := range eds {
+			if _, ok := covers[e.WorkID]; !ok {
+				covers[e.WorkID] = e.CoverURL
+			}
+		}
+	}
+
+	out := make([]fiber.Map, 0, len(views))
+	for _, v := range views {
+		out = append(out, fiber.Map{
+			"review": v, "book_title": titles[v.WorkID],
+			"cover_url": covers[v.WorkID], "hidden": hidden[v.ID],
+		})
+	}
+	return c.JSON(out)
+}
+
 // GetTopReviewer backs the "Top Reviewer of the period" card: the reader whose
 // reviews collected the most helpful votes.
 func GetTopReviewer(c *fiber.Ctx) error {
