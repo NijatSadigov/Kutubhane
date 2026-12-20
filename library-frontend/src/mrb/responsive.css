@@ -94,6 +94,19 @@
   .mrb-banner-body { padding: 0 20px 20px !important; }
 }
 
+/* A shelf is read along, so it scrolls sideways. Momentum on a phone, and a
+   thin rail rather than the browser's default bar, which on a 104px-tall run
+   of covers takes up a noticeable share of the shelf. */
+.mrb-shelf-run {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.mrb-shelf-run::-webkit-scrollbar { height: 6px; }
+.mrb-shelf-run::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+
 /* --------------------------------------------------------- staff console */
 
 /* The 236px sidebar becomes a horizontal bar above the content. The console

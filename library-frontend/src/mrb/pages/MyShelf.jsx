@@ -36,7 +36,6 @@ export default function MyShelf() {
   const { user } = useContext(AuthContext);
   const nav = useNavigate();
 
-  const [tab, setTab] = useState('reading');
   const [summary, setSummary] = useState(null);
   const [badges, setBadges] = useState([]);
   const [loans, setLoans] = useState([]);
@@ -46,6 +45,7 @@ export default function MyShelf() {
   // Not shown here, only counted: the strip at the top says how many things
   // are waiting on Kitablarım so a reader learns it without going to look.
   const [reservations, setReservations] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [goal, setGoal] = useState(null);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState('');
@@ -73,7 +73,7 @@ export default function MyShelf() {
     if (!user?.id) return undefined;
     let alive = true;
     (async () => {
-      const [s, b, l, w, ow, fv, rv, gl] = await Promise.allSettled([
+      const [s, b, l, w, ow, fv, rv, gl, rw] = await Promise.allSettled([
         api.get('/shelf/summary'),
         api.get('/shelf/badges'),
         api.get(`/my-library/${user.id}`),
@@ -82,6 +82,7 @@ export default function MyShelf() {
         api.get('/shelf', { params: { favorite: 'true' } }),
         api.get('/my-reservations'),
         api.get('/shelf/goal'),
+        api.get('/reviews/mine'),
       ]);
       if (!alive) return;
       if (s.status === 'fulfilled') setSummary(s.value.data);
@@ -92,6 +93,7 @@ export default function MyShelf() {
       if (ow.status === 'fulfilled') setOwned(ow.value.data || []);
       if (fv.status === 'fulfilled') setFavorites(fv.value.data || []);
       if (gl.status === 'fulfilled') setGoal(gl.value.data);
+      if (rw.status === 'fulfilled') setReviews(rw.value.data || []);
     })();
     return () => { alive = false; };
   }, [user, reloadKey]);
@@ -105,6 +107,38 @@ export default function MyShelf() {
   const pinned = badges.filter((b) => b.pinned).slice(0, 3);
   const active = loans.filter((l) => !l.return_date);
   const waiting = attentionItems(loans, reservations);
+
+  // Finished = returned, which is how readerMetrics counts the "books
+  // finished" statistic above. One cover a book, though: a book read twice is
+  // two loans, and two identical covers side by side only looks like a fault.
+  //
+  // The count stays the number of finishings, so the shelf and the statistic
+  // beside it cannot show a reader two different numbers for the same thing;
+  // the book read more than once carries a ×N instead.
+  const finished = [];
+  let finishedCount = 0;
+  for (const l of loans) {
+    if (!l.return_date) continue;
+    finishedCount += 1;
+    const key = l.edition_id || 't:' + (l.book_title || '');
+    const seen = finished.find((f) => f.key === key);
+    if (seen) { seen.times += 1; continue; }
+    finished.push({
+      key, id: l.id, title: l.book_title, author: l.author,
+      cover_url: l.cover_url, edition_id: l.edition_id, times: 1,
+    });
+  }
+
+  // The banner is the reader's own shelf seen end-on. Their books first, in
+  // the order the shelves below show them, then filler so a new reader gets a
+  // bookcase rather than three lonely spines.
+  const spineTitles = [
+    ...active.map((l) => l.book_title || ''),
+    ...finished.map((f) => f.title || ''),
+    ...favorites.map((f) => f.title || ''),
+    ...want.map((w) => w.title || ''),
+    ...owned.map((o) => o.title || ''),
+  ].filter(Boolean);
 
   // The prototype's three pills: where they read, their year group, and the
   // level they actually read at. The streak is a statistic below and a pill in
@@ -126,16 +160,6 @@ export default function MyShelf() {
     });
   }
 
-  // Four, not eight. The other four were never this screen's job: a late
-  // book, a reservation waiting at the desk, a request under consideration
-  // and the diary are all things to do, and they live on Kitablarım now.
-  const TABS = [
-    ['reading', t('mrb.shelf.reading'), active.length],
-    ['favorites', t('mrb.shelf.favorites'), favorites.length],
-    ['want', t('mrb.shelf.want'), want.length],
-    ['owned', t('mrb.shelf.owned'), owned.length],
-  ];
-
   const earned = badges.filter((b) => b.earned).length;
   // "Next up" is the unearned badge closest to its target.
   const next = badges
@@ -149,19 +173,25 @@ export default function MyShelf() {
         background: '#fff', border: '1px solid ' + C.line, borderRadius: 20,
         overflow: 'hidden', boxShadow: CARD_SHADOW, order: 1,
       }}>
-        <div style={{ height: 84, background: C.sky100, borderBottom: '1px solid ' + C.sky200 }} />
+        <SpineBanner titles={spineTitles} />
+        {/* Only the avatar rides up over the banner. Pulling the whole row up,
+            which worked against an 84px strip, puts the name on top of the
+            spines now that the banner is 132px and has something in it. */}
         <div className="mrb-banner-body" style={{
-          padding: '0 32px 28px', display: 'flex', gap: 24, alignItems: 'flex-end',
-          flexWrap: 'wrap', marginTop: -44,
+          padding: '0 32px 28px', display: 'flex', gap: 24, alignItems: 'flex-start',
+          flexWrap: 'wrap',
         }}>
           <span style={{
             width: 104, height: 104, borderRadius: '50%', background: C.deep, color: '#fff',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontFamily: SERIF, fontWeight: 700, fontSize: 36,
-            boxShadow: '0 0 0 5px #fff', flexShrink: 0,
+            boxShadow: '0 0 0 5px #fff', flexShrink: 0, marginTop: -44,
           }}>{initials || '·'}</span>
 
-          <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{
+            flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 8,
+            paddingTop: 16,
+          }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <h1 className="mrb-h-name" style={{
                 margin: 0, fontFamily: SERIF, fontSize: 32, fontWeight: 700, letterSpacing: '-0.01em',
@@ -211,9 +241,26 @@ export default function MyShelf() {
           }}>{t('mrb.acct.editProfile')}</button>
         </div>
 
+      </section>
+
+      {/* --------------------------------------------------- my statistics */}
+      {/* Out of the identity card, into a strip of their own. A reader's
+          pace, streak and position in their year are the part of a profile
+          that should never have to be shown to a classmate, and saying so
+          beside the figures is what makes the rest of the page shareable. */}
+      <section style={{
+        order: 1, background: '#fff', border: '1px solid ' + C.line, borderRadius: 16,
+        overflow: 'hidden',
+      }}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 6, padding: '10px 20px',
+          borderBottom: '1px solid ' + C.surface, fontSize: 12, fontWeight: 700, color: C.dim,
+        }}>
+          <LockIcon />
+          {t('mrb.shelf.statsPrivate')}
+        </div>
         <div style={{
           display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          borderTop: '1px solid ' + C.line,
         }}>
           <Stat
             label={t('mrb.shelf.booksCompleted')}
@@ -352,33 +399,32 @@ export default function MyShelf() {
         <div style={{
           display: 'flex', flexDirection: 'column', gap: 20, flex: '999 1 560px', minWidth: 0,
         }}>
-          <div style={{
-            display: 'flex', gap: 6, flexWrap: 'wrap', background: '#fff',
-            border: '1px solid ' + C.line, borderRadius: 12, padding: 5, alignSelf: 'flex-start',
-          }}>
-            {TABS.map(([key, label, n]) => {
-              const on = tab === key;
-              return (
-                <button key={key} onClick={() => setTab(key)} style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  background: on ? C.sky100 : 'transparent', color: on ? C.deep : C.body,
-                  border: 0, borderRadius: 8, padding: '8px 14px', fontSize: 14, fontWeight: 600,
-                  cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
-                }}>
-                  {label}
-                  <span style={{
-                    background: on ? '#fff' : C.surface, color: on ? C.deep : C.body,
-                    borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700,
-                  }}>{n}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Stacked, not tabbed. Four tabs made a reader click to find out
+              whether a shelf had anything on it; stacked, the whole shelf is
+              one scroll, and a shelf with nothing on it says so instead of
+              hiding behind a zero. */}
+          <Panel title={t('mrb.shelf.reading')} count={active.length}>
+            <CurrentlyReading loans={active} t={t} nav={nav} say={say} reload={load} />
+          </Panel>
 
-          {tab === 'reading' && <CurrentlyReading loans={active} t={t} nav={nav} say={say} reload={load} />}
-          {tab === 'favorites' && <ShelfGrid items={favorites} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noFavorites')} favoritesView />}
-          {tab === 'want' && <ShelfGrid items={want} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noWant')} />}
-          {tab === 'owned' && <ShelfGrid items={owned} t={t} nav={nav} say={say} reload={load} empty={t('mrb.shelf.noOwned')} />}
+          <Shelf
+            title={t('mrb.shelf.favorites')} items={favorites} empty={t('mrb.shelf.noFavorites')}
+            t={t} nav={nav} say={say} reload={load} favoritesView
+          />
+          <Shelf
+            title={t('mrb.shelf.finished')} items={finished} empty={t('mrb.shelf.noFinished')}
+            count={finishedCount} t={t} nav={nav} say={say} reload={load} readOnly
+          />
+          <Shelf
+            title={t('mrb.shelf.want')} items={want} empty={t('mrb.shelf.noWant')}
+            t={t} nav={nav} say={say} reload={load}
+          />
+          <Shelf
+            title={t('mrb.shelf.owned')} items={owned} empty={t('mrb.shelf.noOwned')}
+            t={t} nav={nav} say={say} reload={load}
+          />
+
+          <MyReviews reviews={reviews} t={t} nav={nav} />
         </div>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: '1 1 300px' }}>
@@ -394,6 +440,72 @@ export default function MyShelf() {
 }
 
 /* --------------------------------------------------------------- pieces */
+
+// The banner: the reader's own shelf seen end-on. Heights and widths come
+// from the title, so a book keeps its spine from one visit to the next, and
+// the colours are the same ones the generated covers use — a reader with no
+// covers in their library still sees their own books up there.
+//
+// The design's preset banners, and the ones a badge unlocks, come with
+// customisation; this is what everybody starts with.
+function SpineBanner({ titles }) {
+  const pal = [C.deep, C.brand, '#7FC8C8', C.sky200, C.brandHi];
+  const spines = [];
+  for (let i = 0; i < 44; i++) {
+    const title = titles[i % (titles.length || 1)] || '';
+    const own = i < titles.length;
+    // A hash of the title, so one book is one spine wherever it appears.
+    let h = 0;
+    for (let j = 0; j < title.length; j++) h = (h * 31 + title.charCodeAt(j)) % 9973;
+    const seed = own ? h : i * 37;
+    spines.push({
+      w: 10 + (seed % 12),
+      h: 52 + (seed % 40),
+      c: own ? coverColors(title)[0] : pal[i % pal.length],
+      o: own ? 1 : 0.5,
+    });
+  }
+  return (
+    <div aria-hidden="true" style={{
+      height: 132, background: C.sky100, borderBottom: '1px solid ' + C.sky200,
+      display: 'flex', alignItems: 'flex-end', gap: 3, padding: '0 32px', overflow: 'hidden',
+    }}>
+      {spines.map((s, i) => (
+        <span key={i} style={{
+          width: s.w, height: s.h, background: s.c, opacity: s.o,
+          borderRadius: '3px 3px 0 0', flexShrink: 0,
+        }} />
+      ))}
+    </div>
+  );
+}
+
+// Every stacked section on the page: a serif heading, the count beside it,
+// and whatever the section is.
+function Panel({ title, count, children }) {
+  return (
+    <section style={{
+      background: '#fff', border: '1px solid ' + C.line, borderRadius: 16, padding: 20,
+      display: 'flex', flexDirection: 'column', gap: 14,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontFamily: SERIF, fontSize: 22, fontWeight: 600 }}>{title}</h2>
+        <span style={{ fontSize: 13, color: C.dim }}>{count}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
 
 function Stat({ label, value, unit, note, last }) {
   return (
@@ -644,89 +756,171 @@ function LoanCard({ loan, t, nav, say, reload }) {
   );
 }
 
-/* --------------------------------------------------------- shelf grids */
+/* ------------------------------------------------------------- shelves */
 
-// One grid serves "I own this", "want to read" and "favourites" — they differ
-// only in what removing means.
-function ShelfGrid({ items, t, nav, say, reload, empty, favoritesView }) {
-  if (items.length === 0) return <EmptyCard>{empty}</EmptyCard>;
+// A shelf, seen the way a shelf is seen: along, not down. The grid this
+// replaces showed four books and pushed the next shelf off the screen, which
+// is why the page needed tabs in the first place.
+//
+// readOnly is for books already finished and returned. There is nothing to
+// take off that shelf: it is a record of what happened.
+function Shelf({ title, items, t, nav, say, reload, empty, favoritesView, readOnly, count }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 20 }}>
-      {items.map((it) => {
-        const [bg, fg] = coverColors(it.title);
-        const remove = async () => {
-          try {
-            await api.post('/shelf', favoritesView
-              ? { work_id: it.work_id, favorite: false }
-              : { work_id: it.work_id, status: '' });
-            say(t('mrb.shelf.removed'));
-            reload();
-          } catch { say(t('msg.opFailed')); }
-        };
-        return (
-          <div key={it.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <button
-              onClick={() => it.edition_id && nav(`/app/book/${it.edition_id}`)}
-              style={{
-                border: 0, padding: 0, background: 'none', textAlign: 'left',
-                cursor: it.edition_id ? 'pointer' : 'default', position: 'relative',
-              }}
-            >
-              {it.cover_url ? (
-                <img src={assetUrl(it.cover_url)} alt={it.title} style={{
-                  width: '100%', aspectRatio: '2/3', borderRadius: 8, objectFit: 'cover', display: 'block',
-                  boxShadow: 'inset 4px 0 0 rgba(255,255,255,0.14), 0 6px 16px rgba(15,23,42,0.14)',
-                }} />
-              ) : (
-                <div style={{
-                  width: '100%', aspectRatio: '2/3', background: bg, color: fg, borderRadius: 8,
-                  padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-                  boxShadow: 'inset 4px 0 0 rgba(255,255,255,0.14), 0 6px 16px rgba(15,23,42,0.14)',
-                }}>
-                  <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 18, lineHeight: 1.1 }}>
-                    {it.title}
-                  </div>
-                  <div style={{
-                    fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85,
-                  }}>{it.author}</div>
-                </div>
-              )}
-              {it.favorite && !favoritesView && (
-                <span style={{
-                  position: 'absolute', top: 8, left: 8, width: 26, height: 26, borderRadius: '50%',
-                  background: 'rgba(255,255,255,0.94)', color: '#F59E0B', fontSize: 14,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>★</span>
-              )}
-            </button>
+    <Panel title={title} count={count ?? items.length}>
+      {items.length === 0 ? <EmptyCard>{empty}</EmptyCard> : (
+        <div className="mrb-shelf-run" style={{
+          display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 6,
+        }}>
+          {items.map((it) => (
+            <ShelfBook
+              key={it.key || it.id} item={it} t={t} nav={nav} say={say}
+              reload={reload} favoritesView={favoritesView} readOnly={readOnly}
+            />
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
 
-            <div style={{ fontSize: 12, color: C.dim }}>
-              {[it.author, it.pages ? `${it.pages} ${t('mrb.pagesShort')}` : ''].filter(Boolean).join(' · ') || '—'}
-            </div>
+function ShelfBook({ item: it, t, nav, say, reload, favoritesView, readOnly }) {
+  const [bg, fg] = coverColors(it.title || '');
+  const open = () => it.edition_id && nav(`/app/book/${it.edition_id}`);
 
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button
-                onClick={() => it.edition_id && nav(`/app/book/${it.edition_id}`)}
-                style={{
-                  flex: 1, background: '#fff', color: C.deep, border: '1px solid ' + C.sky200,
-                  borderRadius: 8, padding: '6px 8px', fontSize: 12, fontWeight: 600,
-                  cursor: 'pointer', fontFamily: 'inherit',
-                }}
-              >{t('mrb.shelf.openBook')}</button>
-              <button
-                onClick={remove} title={t('mrb.shelf.remove')} aria-label={t('mrb.shelf.remove')}
-                style={{
-                  background: '#fff', color: C.dim, border: '1px solid ' + C.line, borderRadius: 8,
-                  padding: '6px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
-                }}
-              >✕</button>
+  // The only way to clear a shelf. The book page can drop a want-list entry
+  // or a favourite, but nothing there clears OWNED — so taking this away with
+  // the grid would have stranded every book a reader ever marked as their own.
+  const remove = async (e) => {
+    e.stopPropagation();
+    try {
+      await api.post('/shelf', favoritesView
+        ? { work_id: it.work_id, favorite: false }
+        : { work_id: it.work_id, status: '' });
+      say(t('mrb.shelf.removed'));
+      reload();
+    } catch { say(t('msg.opFailed')); }
+  };
+
+  return (
+    <div style={{ width: 104, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ position: 'relative' }}>
+        <button
+          onClick={open}
+          title={it.title}
+          style={{
+            display: 'block', width: 104, padding: 0, border: 0, background: 'none',
+            cursor: it.edition_id ? 'pointer' : 'default', textAlign: 'left',
+          }}
+        >
+          {it.cover_url ? (
+            <img src={assetUrl(it.cover_url)} alt={it.title || ''} style={{
+              width: 104, aspectRatio: '2/3', objectFit: 'cover', borderRadius: 8, display: 'block',
+              boxShadow: 'inset 4px 0 0 rgba(255,255,255,0.14), 0 6px 16px rgba(15,23,42,0.14)',
+            }} />
+          ) : (
+            <div style={{
+              width: 104, aspectRatio: '2/3', background: bg, color: fg, borderRadius: 8,
+              boxSizing: 'border-box', padding: '10px 9px', display: 'flex',
+              flexDirection: 'column', justifyContent: 'space-between',
+              boxShadow: 'inset 4px 0 0 rgba(255,255,255,0.14), 0 6px 16px rgba(15,23,42,0.14)',
+            }}>
+              <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14, lineHeight: 1.18 }}>
+                {it.title}
+              </div>
+              <div style={{
+                fontSize: 8, fontWeight: 700, letterSpacing: '0.08em',
+                textTransform: 'uppercase', opacity: 0.85,
+              }}>{it.author}</div>
             </div>
-          </div>
-        );
-      })}
+          )}
+        </button>
+        {/* Read more than once. Without it the shelf would quietly show one
+            cover where the statistic beside it counted two finishings. */}
+        {it.times > 1 && (
+          <span title={t('mrb.shelf.timesRead', { n: it.times })} style={{
+            position: 'absolute', top: 6, right: 6, background: C.deep, color: '#fff',
+            borderRadius: 999, padding: '2px 7px', fontSize: 11, fontWeight: 800,
+          }}>×{it.times}</span>
+        )}
+        {!readOnly && (
+          // Always drawn, never hover-only: half these readers are on a phone.
+          <button onClick={remove} aria-label={t('common.delete')} style={{
+            position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.94)', color: C.body, border: '1px solid ' + C.line,
+            fontSize: 12, lineHeight: 1, cursor: 'pointer', fontFamily: 'inherit',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>✕</button>
+        )}
+      </div>
+      <div style={{ fontSize: 12, color: C.body, lineHeight: 1.35 }}>{it.title}</div>
     </div>
   );
 }
+
+/* ------------------------------------------------------------- my reviews */
+
+function MyReviews({ reviews, t, nav }) {
+  return (
+    <Panel title={t('mrb.shelf.myReviews')} count={reviews.length}>
+      {reviews.length === 0 ? <EmptyCard>{t('mrb.shelf.noReviews')}</EmptyCard> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {reviews.map((r) => (
+            <article key={r.review.id} style={{
+              border: '1px solid ' + C.line, borderRadius: 12, padding: '14px 16px',
+              display: 'flex', flexDirection: 'column', gap: 6,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => r.review.edition_id && nav(`/app/book/${r.review.edition_id}`)}
+                  style={{
+                    background: 'none', border: 0, padding: 0, fontFamily: SERIF, fontSize: 16,
+                    fontWeight: 600, color: C.ink, textAlign: 'left',
+                    cursor: r.review.edition_id ? 'pointer' : 'default',
+                  }}
+                >{r.book_title || '—'}</button>
+                <Stars value={r.review.rating} />
+                {r.review.spoiler && (
+                  <span style={{
+                    background: '#EDE9FE', color: '#5B21B6', fontSize: 11, fontWeight: 700,
+                    padding: '3px 9px', borderRadius: 999,
+                  }}>{t('mrb.shelf.spoiler')}</span>
+                )}
+                {/* Their own review, taken down by a moderator. Saying so is
+                    the point: otherwise it simply vanishes and they wonder. */}
+                {r.hidden && (
+                  <span style={{
+                    background: C.coralBg, color: C.coralFg, border: '1px solid ' + C.coralBorder,
+                    fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999,
+                  }}>{t('mrb.shelf.reviewHidden')}</span>
+                )}
+              </div>
+              <p style={{
+                margin: 0, fontSize: 14, lineHeight: 1.55, color: C.body, whiteSpace: 'pre-wrap',
+              }}>{r.review.text}</p>
+            </article>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function Stars({ value }) {
+  const pct = Math.max(0, Math.min(100, (Number(value) || 0) * 20));
+  return (
+    <span style={{
+      position: 'relative', display: 'inline-block', lineHeight: 1,
+      fontSize: 13, letterSpacing: 1,
+    }}>
+      <span style={{ color: C.line2 }}>★★★★★</span>
+      <span style={{
+        position: 'absolute', left: 0, top: 0, width: pct + '%', overflow: 'hidden',
+        whiteSpace: 'nowrap', color: C.brand,
+      }}>★★★★★</span>
+    </span>
+  );
+}
+
 
 /* ---------------------------------------------------------- the sidebar */
 

@@ -85,6 +85,7 @@ func Setup(app *fiber.App) {
 	// REVIEWS & RATINGS
 	// ===========================
 	api.Get("/works/:id/reviews", handlers.GetWorkReviews)
+	api.Get("/reviews/mine", handlers.GetMyReviews)
 	api.Post("/reviews", handlers.CreateReview)
 	api.Delete("/reviews/:id", handlers.DeleteReview)
 	api.Post("/reviews/:id/vote", handlers.VoteReview)
