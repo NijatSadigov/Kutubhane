@@ -94,10 +94,11 @@
   .mrb-banner-body { padding: 0 20px 20px !important; }
 }
 
-/* Books on loan, as many to a row as 260px allows: three on a desktop, two
-   on a tablet, one on a phone. Unlike the shelves above, these are not
-   fixed at two — a loan card is a cover and a progress bar, and three of
-   them read fine side by side where three shelves would not. */
+/* A book as a small card: on loan, or waiting to be read on screen. As many
+   to a row as 260px allows, so the wider Oxuma page fits four where the
+   shelf page's narrower column fits three, and a phone gets one. Unlike the
+   shelves, these are not fixed at two — a cover and a progress bar read fine
+   several abreast where several shelves would not. */
 .mrb-reading-grid {
   display: grid;
   gap: 14px;

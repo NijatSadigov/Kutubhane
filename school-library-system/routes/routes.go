@@ -269,6 +269,10 @@ func Setup(app *fiber.App) {
 	api.Put("/ebook/:id/annotations/:client", handlers.SaveAnnotation)
 	api.Delete("/ebook/:id/annotations/:client", handlers.DeleteAnnotation)
 	api.Get("/annotations", handlers.ListMyAnnotations)
+	// The e-reading section of the Oxuma page: the books this reader may open
+	// on screen, and where they left off. Everything above is per-book; this
+	// is the list you need before you know which book to ask about.
+	api.Get("/my-ereading", handlers.GetMyEreading)
 
 	// The audio book: narrations in chapter-sized parts, and where each page
 	// starts in them. Staff make them; readers get them through /ebook/:id/info.

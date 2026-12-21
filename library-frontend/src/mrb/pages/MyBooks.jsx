@@ -33,13 +33,14 @@ export default function MyBooks() {
   const { user } = useContext(AuthContext);
   const nav = useNavigate();
 
-  const [tab, setTab] = useState('library');
+  const [tab, setTab] = useState('ereading');
   const [loans, setLoans] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [requests, setRequests] = useState([]);
   const [diary, setDiary] = useState([]);
   const [notes, setNotes] = useState([]);
   const [marks, setMarks] = useState([]);
+  const [ereading, setEreading] = useState({ continue: [], available: [] });
   const [toast, setToast] = useState('');
 
   const say = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 2200); }, []);
@@ -51,13 +52,14 @@ export default function MyBooks() {
     if (!user?.id) return undefined;
     let alive = true;
     (async () => {
-      const [l, rv, rq, d, n, am] = await Promise.allSettled([
+      const [l, rv, rq, d, n, am, er] = await Promise.allSettled([
         api.get(`/my-library/${user.id}`),
         api.get('/my-reservations'),
         api.get('/book-requests/mine'),
         api.get(`/student/${user.id}/reading`),
         api.get('/notes'),
         api.get('/annotations'),
+        api.get('/my-ereading'),
       ]);
       if (!alive) return;
       if (l.status === 'fulfilled') setLoans(l.value.data || []);
@@ -66,6 +68,12 @@ export default function MyBooks() {
       if (d.status === 'fulfilled') setDiary(d.value.data?.logs || []);
       if (n.status === 'fulfilled') setNotes(n.value.data || []);
       if (am.status === 'fulfilled') setMarks(am.value.data || []);
+      if (er.status === 'fulfilled') {
+        setEreading({
+          continue: er.value.data?.continue || [],
+          available: er.value.data?.available || [],
+        });
+      }
     })();
     return () => { alive = false; };
   }, [user, reloadKey]);
@@ -76,7 +84,12 @@ export default function MyBooks() {
   );
   const { late, ready, count } = attentionItems(loans, reservations);
 
+  const eCount = ereading.continue.length + ereading.available.length;
+
+  // E-reading first: it is the thing a reader comes here to do, where the
+  // other two are what the library needs from them and what they wrote down.
   const TABS = [
+    ['ereading', t('mrb.books.tabEreading'), eCount],
     ['library', t('mrb.books.tabLibrary'), count],
     ['diary', t('mrb.books.tabDiary'), diary.length + notes.length + marks.length],
   ];
@@ -109,7 +122,11 @@ export default function MyBooks() {
             {t('mrb.books.attention')}
           </h2>
           <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16,
+            // min() so a 320px card cannot be wider than the column it is
+            // in: on a 375px phone the bare minmax overflowed by a pixel,
+            // which is a page that scrolls sideways.
+            display: 'grid', gap: 16,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
           }}>
             {late.map((l) => (
               <AttentionCard
@@ -162,10 +179,14 @@ export default function MyBooks() {
         })}
       </div>
 
+      {tab === 'ereading' && (
+        <Ereading data={ereading} t={t} nav={nav} staff={!user?.student} />
+      )}
+
       {tab === 'library' && (
         <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-          gap: 20, alignItems: 'start',
+          display: 'grid', gap: 20, alignItems: 'start',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
         }}>
           <Panel title={t('mrb.books.onLoan')} count={active.length}>
             {active.length === 0
@@ -214,6 +235,134 @@ export default function MyBooks() {
 }
 
 /* --------------------------------------------------------------- pieces */
+
+/* ----------------------------------------------------------- e-reading */
+
+// Books this reader can open on screen. Two lists, because they answer two
+// different questions: what was I in the middle of, and what else is there.
+// Carrying on is the common case and comes first; it is also the only one
+// with anything to say beyond a cover and a title.
+function Ereading({ data, t, nav, staff }) {
+  const { continue: going, available } = data;
+  if (going.length === 0 && available.length === 0) {
+    return <EmptyCard>{t(staff ? 'mrb.ere.noneStaff' : 'mrb.ere.none')}</EmptyCard>;
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <p style={{ margin: 0, fontSize: 13, color: C.dim }}>{t('mrb.ere.hint')}</p>
+      {going.length > 0 && (
+        <ESection title={t('mrb.ere.continue')} books={going} t={t} nav={nav} resume />
+      )}
+      {available.length > 0 && (
+        <ESection title={t('mrb.ere.available')} books={available} t={t} nav={nav} />
+      )}
+    </div>
+  );
+}
+
+function ESection({ title, books, t, nav, resume }) {
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h2 style={{ margin: 0, fontFamily: SERIF, fontSize: 22, fontWeight: 600 }}>{title}</h2>
+      {/* The same grid the loan cards use on the shelf: a cover and a line of
+          progress is a card, not a row of the page. */}
+      <div className="mrb-reading-grid">
+        {books.map((b) => <ECard key={b.book_id} b={b} t={t} nav={nav} resume={resume} />)}
+      </div>
+    </section>
+  );
+}
+
+function ECard({ b, t, nav, resume }) {
+  const [bg, fg] = coverColors(b.title);
+  const open = () => nav(`/app/read/${b.book_id}`);
+  return (
+    <div style={{
+      background: '#fff', border: '1px solid ' + C.line, borderRadius: 14, padding: 14,
+      display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
+    }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <button onClick={open} style={{
+          border: 0, padding: 0, background: 'none', cursor: 'pointer', flexShrink: 0,
+        }}>
+          {b.cover_url ? (
+            <img src={assetUrl(b.cover_url)} alt={b.title} style={{
+              width: 58, aspectRatio: '2/3', borderRadius: 4, objectFit: 'cover', display: 'block',
+              boxShadow: 'inset 2px 0 0 rgba(255,255,255,0.15), 0 3px 9px rgba(15,23,42,0.15)',
+            }} />
+          ) : (
+            <div style={{
+              width: 58, aspectRatio: '2/3', background: bg, color: fg, borderRadius: 4, padding: 6,
+              display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+              textAlign: 'left', overflow: 'hidden',
+              boxShadow: 'inset 2px 0 0 rgba(255,255,255,0.15), 0 3px 9px rgba(15,23,42,0.15)',
+            }}>
+              <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 10, lineHeight: 1.15 }}>
+                {b.title}
+              </div>
+              <div style={{ fontSize: 6, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85 }}>
+                {b.author}
+              </div>
+            </div>
+          )}
+        </button>
+
+        {/* Same reserved heights as a loan card, and for the same reason: a
+            row of cards at four different heights is the thing being fixed. */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <button onClick={open} title={b.title} style={{
+            border: 0, padding: 0, background: 'none', textAlign: 'left', cursor: 'pointer',
+            fontFamily: SERIF, fontSize: 15, fontWeight: 700, color: C.ink, lineHeight: 1.25,
+            minHeight: 38, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}>{b.title}</button>
+          <div style={{
+            fontSize: 12, color: C.dim, minHeight: 16,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}>{b.author}</div>
+          <div style={{ minHeight: 24, display: 'flex', alignItems: 'center', gap: 6 }}>
+            {b.has_audio && (
+              <span style={{
+                background: C.sky100, color: C.deep, borderRadius: 999, padding: '3px 10px',
+                fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap',
+              }}>♪ {t('mrb.ere.audio')}</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Where you are, or just how long it is. A book you have not opened
+          has no progress, and an empty bar reads as a book you failed at
+          rather than one you have not started — so it gets the page count
+          and no bar. 30px either way: the label's 17, the 5 gap and the
+          bar's 8, measured rather than guessed, so the two sections line
+          up instead of sitting 3px apart. */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minHeight: 30 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+          <span style={{ color: C.slate }}>
+            {resume
+              ? t('mrb.ere.page', { n: b.page_seq, total: b.page_count })
+              : t('mrb.ere.pages', { n: b.page_count })}
+          </span>
+          {resume && b.page_count > 0 && <strong style={{ color: C.deep }}>{b.percent}%</strong>}
+        </div>
+        {resume && (
+          <div style={{ height: 8, background: C.sky100, borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{
+              width: b.percent + '%', height: '100%', background: C.brand,
+              borderRadius: 999, transition: 'width .4s ease',
+            }} />
+          </div>
+        )}
+      </div>
+
+      <button onClick={open} style={{
+        background: C.brand, color: '#fff', border: 0, borderRadius: 9, padding: '8px 14px',
+        fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', width: '100%',
+      }}>{t(resume ? 'mrb.ere.resume' : 'mrb.ere.open')}</button>
+    </div>
+  );
+}
 
 function Panel({ title, count, children }) {
   return (
