@@ -34,6 +34,23 @@ const HOVER_DEPTH = 10;
 const HOVER_TIP = 5;
 // Shade on a face turned side-on to the viewer.
 const SIDE_SHADE = 0.5;
+// Books rest against the left end, the way they do on a shelf somebody is
+// still filling. Centred, two books float in the middle of a wide panel and
+// read as a mistake; stacked from one end, the gap reads as room to grow.
+const SHELF_PAD = 26;
+// The board the books stand on. Its top edge is their baseline.
+const BOARD_H = 9;
+// Three books on a wide board still read as a shelf somebody emptied. The
+// rest of the run gets the outline of the books that are not there yet, so
+// the gap says "room for more" rather than "something is missing".
+//
+// A bookend was the other idea, and it looked like a stray dark stick: it
+// stops the row without filling it, which is the half of the problem that
+// was not the problem.
+const GHOST_GAP = 9;
+const GHOST_WIDTHS = [31, 38, 27, 43, 33, 29, 40, 35];
+const GHOST_HEIGHTS = [0.94, 0.87, 0.97, 0.9, 0.84, 0.95, 0.89];
+
 // A drag starts after this many px sideways, so a tap stays a tap.
 const DRAG_SLOP = 6;
 // How far a released drag keeps gliding: velocity (px/s) times this.
@@ -134,6 +151,34 @@ export default function Bookshelf({
   if (overflowing) {
     const centre = shelf.slots[openIndex] + cover / 2;
     rowX = clamp(-centre, visible / 2 - shelf.width, -visible / 2);
+  }
+  // Does the row leave bare board beside it? Drives both the alignment and
+  // the empty slots, so the two can never disagree.
+  const roomToSpare = !overflowing
+    && closed.width + GHOST_GAP + GHOST_WIDTHS[0] < visible - 2 * SHELF_PAD;
+  if (roomToSpare) {
+    rowX = -visible / 2 + SHELF_PAD;
+  }
+
+  // Outlines for the books that are not there yet, filling the bare run to
+  // the right. Sized off the closed row so opening one does not add or drop
+  // a slot under the reader's hand.
+  const ghosts = [];
+  if (roomToSpare) {
+    let free = visible - 2 * SHELF_PAD - closed.width - GHOST_GAP;
+    let x = 0;
+    // The two lists are different lengths on purpose: cycled together they
+    // take 24 slots to repeat, so a long run never shows an obvious pattern.
+    for (let i = 0; i < 40; i++) {
+      const w = GHOST_WIDTHS[i % GHOST_WIDTHS.length];
+      if (free <= w) break;
+      ghosts.push({
+        key: i, x, w,
+        h: Math.round(height * GHOST_HEIGHTS[i % GHOST_HEIGHTS.length]),
+      });
+      x += w + gap;
+      free -= w + gap;
+    }
   }
 
   // Swipe (or scroll sideways) to reach books cut off by the edges. The pan
@@ -265,6 +310,20 @@ export default function Bookshelf({
         height: (height + 64) * fit,
       }}
     >
+      {/* The shelf the books stand on. Painted before them, so a book that
+          comes forward and the shadow it casts both fall across it.
+
+          The baseline sits 32*fit above the floor of the frame: the row is
+          centred vertically and the frame is 64 taller than a book, so half
+          that padding is below. */}
+      <div aria-hidden="true" style={{
+        position: 'absolute', left: 0, right: 0,
+        bottom: Math.round(32 * fit) - BOARD_H, height: BOARD_H,
+        borderRadius: '1px 1px 4px 4px',
+        background: 'linear-gradient(#CBB894 0 2px,#BBA178 2px,#A98D62)',
+        boxShadow: '0 7px 16px -6px rgba(15,23,42,0.28)',
+      }} />
+
       <div style={{
         position: 'absolute', top: '50%', left: '50%', width: 0, height,
         marginTop: -height / 2, transform: `scale(${fit})`,
@@ -300,6 +359,22 @@ export default function Bookshelf({
             />
           ))}
         </ul>
+
+        {/* Counted from the closed row so the number never changes as a
+            book opens — they only slide aside, the way the real ones do. */}
+        {ghosts.map((g) => (
+          <span key={g.key} aria-hidden="true" style={{
+            position: 'absolute', bottom: 0, height: g.h, width: g.w,
+            left: rowX + shelf.width + pan + GHOST_GAP + g.x,
+            borderRadius: '2px 2px 1px 1px',
+            border: '1px dashed rgba(15,23,42,0.13)',
+            background: 'rgba(15,23,42,0.025)',
+            pointerEvents: 'none',
+            transition: panning || reduce
+              ? 'none'
+              : `transform ${TURN_MS}ms ${EASE_OUT} ${slideDelay}ms`,
+          }} />
+        ))}
       </div>
     </div>
   );
@@ -371,7 +446,7 @@ function Book({
           }}>
             <Spine
               book={book} colour={colour} text={text} thickness={thickness}
-              height={height} hidden={open && reduce} shaded={!turned && !reduce}
+              height={height} hidden={open && reduce} shaded={turned && !reduce}
             />
             <Cover
               book={book} colour={colour} text={text} thickness={thickness}
@@ -419,6 +494,11 @@ function Shadow({ open, cover, height, reduce }) {
 // Each face darkens as it turns side-on to the viewer and lights up as it
 // comes round. Run on the turn's own curve and duration so the two stay
 // together.
+//
+// Which face that is depends on the book: closed, you are looking at the
+// spine and the cover is edge-on; open, they have swapped. Shading both on
+// the same flag put half a stop of black over every spine on the shelf,
+// which is why the books looked muddier than the design they came from.
 function Shade({ on }) {
   return (
     <span style={{
@@ -506,6 +586,20 @@ function Cover({ book, colour, text, thickness, width, height, reduce, open, sha
         background: 'linear-gradient(90deg,rgba(0,0,0,0.35),rgba(255,255,255,0.1) 3%,rgba(0,0,0,0.12) 5%,rgba(0,0,0,0) 9%)',
       }} />
       <Shade on={shaded} />
+      {/* The face at a closed book's right is not its cover: it is the edges
+          of the pages. Leaving the artwork there put a pale slab beside every
+          last-on-the-shelf book, which is the cover seen almost edge-on and
+          reads as a sheet of card leaning against it. Paints above the shade
+          because page edges catch the light rather than hide from it. */}
+      {!flat && (
+        <span aria-hidden="true" style={{
+          position: 'absolute', inset: 0, pointerEvents: 'none',
+          background: 'repeating-linear-gradient(90deg,#F7F2E7 0 2px,#DED4C0 2px 3px)',
+          boxShadow: 'inset 7px 0 12px -7px rgba(0,0,0,0.5), inset -5px 0 9px -6px rgba(0,0,0,0.35)',
+          opacity: open ? 0 : 1,
+          transition: `opacity ${TURN_MS}ms ${EASE_OUT}`,
+        }} />
+      )}
     </span>
   );
 }
