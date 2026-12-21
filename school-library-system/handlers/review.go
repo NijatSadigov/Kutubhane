@@ -153,6 +153,13 @@ func maskReviewAuthors(views []ReviewView) []ReviewView {
 		views[i].AuthorSub = ""
 		views[i].IsMine = false
 		views[i].IVoted = false
+		// The id above all. Initials repeat between children, which is what
+		// makes them safe to publish; an id does not, so leaving it in lets
+		// a stranger group every review one child ever wrote — the linkage
+		// the rest of this function exists to prevent. There is also nothing
+		// signed-out visitors could do with it: they have no profile to open.
+		views[i].AuthorID = 0
+		views[i].AuthorProfileOpen = false
 		for j := range views[i].Replies {
 			views[i].Replies[j].AuthorName = views[i].Replies[j].AuthorInitials
 			views[i].Replies[j].IsMine = false
