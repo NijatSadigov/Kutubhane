@@ -8,6 +8,7 @@
 // block, pill actions, and replies indented behind a 2px #DCECEC rule.
 
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
 import api from '../../api/axios';
 import { AuthContext } from '../../context/AuthContext';
@@ -300,6 +301,7 @@ export default function Reviews({ workId, editionId, onRatingChange }) {
 }
 
 function ReviewCard({ review: r, t, revealed, onReveal, onVote, onReport, onReplied, guest }) {
+  const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const [reply, setReply] = useState('');
   const [flagged, setFlagged] = useState(false);
@@ -315,20 +317,42 @@ function ReviewCard({ review: r, t, revealed, onReveal, onVote, onReport, onRepl
 
   const replies = r.replies || [];
 
+  // You have just read what somebody thought of this book; wanting to see
+  // what else they read is the obvious next move, and until now the name
+  // was dead text. Only where the server says this viewer may open it —
+  // signed-out visitors get no id at all, by design.
+  const profile = r.author_id && r.author_profile_open
+    ? () => nav(`/app/reader/${r.author_id}`)
+    : null;
+  const avatar = (
+    <span style={{
+      width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
+      background: r.is_mine ? C.brand : C.deep, color: '#fff',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontWeight: 700, fontSize: 13,
+    }}>{r.author_initials}</span>
+  );
+
   return (
     <article style={{
       background: '#fff', border: '1px solid ' + C.line, borderRadius: 16, padding: 20,
       display: 'flex', flexDirection: 'column', gap: 12,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <span style={{
-          width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
-          background: r.is_mine ? C.brand : C.deep, color: '#fff',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontWeight: 700, fontSize: 13,
-        }}>{r.author_initials}</span>
+        {profile ? (
+          <button onClick={profile} title={t('mrb.pub.viewProfile')} style={{
+            border: 0, background: 'none', padding: 0, cursor: 'pointer', flexShrink: 0,
+          }}>{avatar}</button>
+        ) : avatar}
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>{r.author_name}</div>
+          {profile ? (
+            <button onClick={profile} style={{
+              border: 0, background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left',
+              fontSize: 14, fontWeight: 700, color: C.ink, fontFamily: 'inherit',
+            }}>{r.author_name}</button>
+          ) : (
+            <div style={{ fontSize: 14, fontWeight: 700 }}>{r.author_name}</div>
+          )}
           <div style={{ fontSize: 12, color: C.dim }}>
             {[r.author_sub, fmtDate(r.created_at)].filter(Boolean).join(' · ')}
           </div>

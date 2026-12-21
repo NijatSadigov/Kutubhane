@@ -648,8 +648,11 @@ function BadgeCard({ badge: b, t, onPin }) {
 
 function CurrentlyReading({ loans, t, nav, say, reload }) {
   if (loans.length === 0) return <EmptyCard>{t('mrb.shelf.noLoans')}</EmptyCard>;
+  // A book you are part-way through is a small thing to show: a cover, how
+  // far in you are, and somewhere to log pages. Each one had a whole row of
+  // the page, so three loans pushed the shelves below the fold on their own.
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="mrb-reading-grid">
       {loans.map((l) => <LoanCard key={l.id} loan={l} t={t} nav={nav} say={say} reload={reload} />)}
     </div>
   );
@@ -665,7 +668,6 @@ function LoanCard({ loan, t, nav, say, reload }) {
   const current = loan.current_page || 0;
   const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
 
-  const due = loan.due_date ? new Date(loan.due_date) : null;
   const daysLeft = daysUntil(loan.due_date);
   const dueTone = daysLeft == null ? { bg: C.surface, fg: C.body, border: C.line }
     : daysLeft < 0 ? { bg: C.coralBg, fg: C.coralFg, border: C.coralBorder }
@@ -697,119 +699,122 @@ function LoanCard({ loan, t, nav, say, reload }) {
 
   return (
     <div style={{
-      background: '#fff', border: '1px solid ' + dueTone.border, borderRadius: 16, padding: 20,
-      display: 'flex', gap: 20, boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
+      background: '#fff', border: '1px solid ' + dueTone.border, borderRadius: 14, padding: 14,
+      display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
     }}>
-      <button onClick={open} style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer', flexShrink: 0 }}>
-        {loan.cover_url ? (
-          <img src={assetUrl(loan.cover_url)} alt={loan.book_title} style={{
-            width: 88, aspectRatio: '2/3', borderRadius: 5, objectFit: 'cover', display: 'block',
-            boxShadow: 'inset 3px 0 0 rgba(255,255,255,0.15), 0 4px 12px rgba(15,23,42,0.15)',
-          }} />
-        ) : (
-          <div style={{
-            width: 88, aspectRatio: '2/3', background: bg, color: fg, borderRadius: 5, padding: 8,
-            display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left',
-            boxShadow: 'inset 3px 0 0 rgba(255,255,255,0.15), 0 4px 12px rgba(15,23,42,0.15)',
-          }}>
-            <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 13, lineHeight: 1.1 }}>
-              {loan.book_title}
-            </div>
-            <div style={{ fontSize: 8, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85 }}>
-              {loan.author}
-            </div>
-          </div>
-        )}
-      </button>
-
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
-          gap: 12, flexWrap: 'wrap',
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <button onClick={open} style={{
+          border: 0, padding: 0, background: 'none', flexShrink: 0,
+          cursor: loan.edition_id ? 'pointer' : 'default',
         }}>
-          <div>
-            <div style={{ fontFamily: SERIF, fontSize: 20, fontWeight: 700 }}>{loan.book_title}</div>
-            <div style={{ fontSize: 13, color: C.dim }}>
-              {[loan.author, loan.issue_date
-                ? t('mrb.shelf.since', { date: fmtDate(loan.issue_date) })
-                : ''].filter(Boolean).join(' · ')}
-            </div>
-          </div>
-          {due && (
-            <span style={{
-              background: dueTone.bg, color: dueTone.fg, borderRadius: 999, padding: '4px 12px',
-              fontSize: 12, fontWeight: 700,
-            }}>
-              {daysLeft < 0 ? t('mrb.shelf.overdue', { n: -daysLeft }) : t('mrb.shelf.dueIn', { n: daysLeft })}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <div style={{
-            display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13,
-            marginBottom: 6, flexWrap: 'wrap',
-          }}>
-            <span style={{ color: C.slate }}>
-              {total > 0
-                ? t('mrb.shelf.pageOfTotal', { current, total })
-                : t('mrb.shelf.pageOnly', { current })}
-            </span>
-            {total > 0 && <strong style={{ color: C.deep }}>{pct}%</strong>}
-          </div>
-          <div style={{ height: 10, background: C.sky100, borderRadius: 999, overflow: 'hidden' }}>
-            <div style={{
-              width: pct + '%', height: '100%', background: C.brand,
-              borderRadius: 999, transition: 'width .4s ease',
+          {loan.cover_url ? (
+            <img src={assetUrl(loan.cover_url)} alt={loan.book_title} style={{
+              width: 58, aspectRatio: '2/3', borderRadius: 4, objectFit: 'cover', display: 'block',
+              boxShadow: 'inset 2px 0 0 rgba(255,255,255,0.15), 0 3px 9px rgba(15,23,42,0.15)',
             }} />
+          ) : (
+            <div style={{
+              width: 58, aspectRatio: '2/3', background: bg, color: fg, borderRadius: 4, padding: 6,
+              display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+              textAlign: 'left', overflow: 'hidden',
+              boxShadow: 'inset 2px 0 0 rgba(255,255,255,0.15), 0 3px 9px rgba(15,23,42,0.15)',
+            }}>
+              <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 10, lineHeight: 1.15 }}>
+                {loan.book_title}
+              </div>
+              <div style={{ fontSize: 6, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85 }}>
+                {loan.author}
+              </div>
+            </div>
+          )}
+        </button>
+
+        {/* Every card reserves the same two lines of title, one of author and
+            one of badge, whatever it has to put in them. Cards that size
+            themselves to their own text come out at four different heights
+            in a row of four. */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <button onClick={open} title={loan.book_title} style={{
+            border: 0, padding: 0, background: 'none', textAlign: 'left',
+            fontFamily: SERIF, fontSize: 15, fontWeight: 700, color: C.ink, lineHeight: 1.25,
+            minHeight: 38, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+            overflow: 'hidden', cursor: loan.edition_id ? 'pointer' : 'default',
+          }}>{loan.book_title}</button>
+          <div style={{
+            fontSize: 12, color: C.dim, minHeight: 16,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}>{loan.author}</div>
+          <div style={{ minHeight: 24, display: 'flex', alignItems: 'center' }}>
+            {daysLeft != null && (
+              <span style={{
+                background: dueTone.bg, color: dueTone.fg, borderRadius: 999, padding: '3px 10px',
+                fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap',
+              }}>
+                {daysLeft < 0 ? t('mrb.shelf.overdue', { n: -daysLeft }) : t('mrb.shelf.dueIn', { n: daysLeft })}
+              </span>
+            )}
           </div>
         </div>
-
-        {logging ? (
-          <div style={{
-            display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', background: C.tint,
-            border: '1px solid ' + C.sky200, borderRadius: 12, padding: '10px 12px',
-          }}>
-            <span style={{ fontSize: 13, color: C.deep, fontWeight: 600 }}>{t('mrb.pageReached')}</span>
-            <input
-              type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
-              style={{
-                width: 80, border: '1px solid ' + C.sky200, borderRadius: 8, padding: '7px 10px',
-                fontSize: 14, outline: 'none', fontFamily: 'inherit',
-              }}
-            />
-            {/* Optional, and it has to look optional: a diary nobody can face
-                filling in is a diary that stops being filled in. It takes the
-                remaining width so it reads as the open-ended half of the row,
-                and wraps underneath on a phone. */}
-            <input
-              value={note} onChange={(e) => setNote(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
-              placeholder={t('mrb.diaryNotePlaceholder')}
-              style={{
-                flex: '1 1 160px', minWidth: 0, border: '1px solid ' + C.sky200, borderRadius: 8,
-                padding: '7px 10px', fontSize: 14, outline: 'none', fontFamily: 'inherit',
-              }}
-            />
-            <button onClick={save} disabled={busy} style={{
-              background: C.brand, color: '#fff', border: 0, borderRadius: 8, padding: '8px 14px',
-              fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-            }}>{t('common.save')}</button>
-            <button onClick={() => { setPage(''); setNote(''); setLogging(false); }} style={{
-              background: 'none', color: C.body, border: 0, padding: '8px 10px',
-              fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-            }}>{t('common.cancel')}</button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button onClick={() => setLogging(true)} style={{
-              background: C.brand, color: '#fff', border: 0, borderRadius: 10, padding: '9px 16px',
-              fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-            }}>{t('mrb.shelf.logPages')}</button>
-          </div>
-        )}
       </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+          <span style={{ color: C.slate }}>
+            {total > 0
+              ? t('mrb.shelf.pageOfTotal', { current, total })
+              : t('mrb.shelf.pageOnly', { current })}
+          </span>
+          {total > 0 && <strong style={{ color: C.deep }}>{pct}%</strong>}
+        </div>
+        <div style={{ height: 8, background: C.sky100, borderRadius: 999, overflow: 'hidden' }}>
+          <div style={{
+            width: pct + '%', height: '100%', background: C.brand,
+            borderRadius: 999, transition: 'width .4s ease',
+          }} />
+        </div>
+      </div>
+
+      {logging ? (
+        <div style={{
+          display: 'flex', gap: 6, flexWrap: 'wrap', background: C.tint,
+          border: '1px solid ' + C.sky200, borderRadius: 10, padding: 8,
+        }}>
+          <input
+            type="number" min={1} value={page} onChange={(e) => setPage(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
+            placeholder={t('mrb.pageReached')} aria-label={t('mrb.pageReached')}
+            style={{
+              width: 78, border: '1px solid ' + C.sky200, borderRadius: 8, padding: '6px 8px',
+              fontSize: 13, outline: 'none', fontFamily: 'inherit',
+            }}
+          />
+          <button onClick={save} disabled={busy} style={{
+            background: C.brand, color: '#fff', border: 0, borderRadius: 8, padding: '6px 12px',
+            fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+          }}>{t('common.save')}</button>
+          <button onClick={() => { setPage(''); setNote(''); setLogging(false); }} style={{
+            background: 'none', color: C.body, border: 0, padding: '6px 8px',
+            fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+          }}>{t('common.cancel')}</button>
+          {/* Optional, and it has to look optional: a diary nobody can face
+              filling in is a diary that stops being filled in. On its own
+              line now, because the card is too narrow to share one. */}
+          <input
+            value={note} onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
+            placeholder={t('mrb.diaryNotePlaceholder')}
+            style={{
+              flex: '1 1 100%', minWidth: 0, border: '1px solid ' + C.sky200, borderRadius: 8,
+              padding: '6px 8px', fontSize: 13, outline: 'none', fontFamily: 'inherit',
+            }}
+          />
+        </div>
+      ) : (
+        <button onClick={() => setLogging(true)} style={{
+          background: C.brand, color: '#fff', border: 0, borderRadius: 9, padding: '8px 14px',
+          fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', width: '100%',
+        }}>{t('mrb.shelf.logPages')}</button>
+      )}
     </div>
   );
 }

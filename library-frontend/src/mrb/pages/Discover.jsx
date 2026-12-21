@@ -146,7 +146,7 @@ export default function Discover() {
           display: 'flex', flexDirection: 'column', gap: 20,
           position: 'sticky', top: 88, flex: '1 1 320px',
         }}>
-          <TopReaders readers={readers} allTime={allTime} t={t} />
+          <TopReaders readers={readers} allTime={allTime} t={t} nav={nav} />
           {challenge && <ChallengeTeaser ch={challenge} t={t} nav={nav} />}
         </aside>
       </section>
@@ -245,15 +245,31 @@ function BookwormCard({ reader, allTime, t, nav }) {
     );
   }
   const fav = reader.favourite;
+  // Same rule as a review card: a name is a link only where the server says
+  // this viewer may actually open the profile behind it.
+  const profile = reader.profile_open && reader.user_id
+    ? () => nav(`/app/reader/${reader.user_id}`)
+    : null;
   return (
     <Panel>
       <Eyebrow>{t('mrb.disc.bookworm')}</Eyebrow>
       <div style={{ display: 'flex', gap: 20, alignItems: 'stretch' }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Avatar initials={reader.initials} />
+            {profile ? (
+              <button onClick={profile} title={t('mrb.pub.viewProfile')} style={{
+                border: 0, background: 'none', padding: 0, cursor: 'pointer',
+              }}><Avatar initials={reader.initials} /></button>
+            ) : <Avatar initials={reader.initials} />}
             <div>
-              <div style={{ fontSize: 18, fontWeight: 700 }}>{reader.name}</div>
+              {profile ? (
+                <button onClick={profile} style={{
+                  border: 0, background: 'none', padding: 0, cursor: 'pointer',
+                  color: C.ink, fontSize: 18, fontWeight: 700, fontFamily: 'inherit',
+                }}>{reader.name}</button>
+              ) : (
+                <div style={{ fontSize: 18, fontWeight: 700 }}>{reader.name}</div>
+              )}
               <div style={{ fontSize: 13, color: C.dim }}>
                 {[reader.grade, reader.branch].filter(Boolean).join(' · ')}
               </div>
@@ -667,7 +683,7 @@ function PostCard({ row, t, nav, reload, say }) {
 
 /* ------------------------------------------------------------------ aside */
 
-function TopReaders({ readers, allTime, t }) {
+function TopReaders({ readers, allTime, t, nav }) {
   return (
     <div style={{
       background: '#fff', border: '1px solid ' + C.line, borderRadius: 16, padding: 20,
@@ -688,7 +704,15 @@ function TopReaders({ readers, allTime, t }) {
           <span style={{ width: 20, fontSize: 13, fontWeight: 800, color: C.deep, textAlign: 'center' }}>{i + 1}</span>
           <Avatar initials={r.initials} size={32} bg={C.deep} ring={false} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
+            {r.profile_open ? (
+              <button onClick={() => nav(`/app/reader/${r.user_id}`)} title={t('mrb.pub.viewProfile')} style={{
+                border: 0, background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left',
+                fontSize: 14, fontWeight: 600, color: C.ink, fontFamily: 'inherit',
+                maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}>{r.name}</button>
+            ) : (
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{r.name}</div>
+            )}
             <div style={{ fontSize: 12, color: C.dim }}>{[r.grade, r.branch].filter(Boolean).join(' · ')}</div>
           </div>
           <span style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>

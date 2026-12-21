@@ -94,6 +94,21 @@
   .mrb-banner-body { padding: 0 20px 20px !important; }
 }
 
+/* Books on loan, as many to a row as 260px allows: three on a desktop, two
+   on a tablet, one on a phone. Unlike the shelves above, these are not
+   fixed at two — a loan card is a cover and a progress bar, and three of
+   them read fine side by side where three shelves would not. */
+.mrb-reading-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  /* Each card its own height. They come out equal anyway — the card
+     reserves the same two lines of title and one of badge whatever it has
+     to put in them — but a stretched row means opening the page-log form
+     on one card makes the two beside it 91px taller for no reason. */
+  align-items: start;
+}
+
 /* The shelves, two to a row. Exactly two rather than as-many-as-fit: three
    narrow boards hold fewer books than they show gaps for, and the point of
    the change was fuller cards and a shorter page. One column once a phone

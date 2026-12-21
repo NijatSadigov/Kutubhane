@@ -317,6 +317,12 @@ type Reader struct {
 	IsMe     bool   `json:"is_me"`
 	Initials string `json:"initials"`
 
+	// Whether this viewer may open that reader's profile. A leaderboard of
+	// names that lead nowhere is a tease; a name that leads to "not
+	// available" is worse. The server answers it, as it does for a review
+	// card, because only the server knows the visibility setting.
+	ProfileOpen bool `json:"profile_open"`
+
 	// Favourite is this reader's best-rated recent read, which the Bookworm
 	// card shows as a tilted cover beside their name.
 	Favourite *FavouriteRead `json:"favourite,omitempty"`
@@ -374,6 +380,14 @@ func GetTopReaders(c *fiber.Ctx) error {
 	// Only the leader's favourite is shown, so only that one is looked up.
 	if len(readers) > 0 {
 		readers[0].Favourite = favouriteRead(readers[0].UserID)
+	}
+	ids := make([]uint, 0, len(readers))
+	for _, r := range readers {
+		ids = append(ids, r.UserID)
+	}
+	open := openProfiles(uid, ids)
+	for i := range readers {
+		readers[i].ProfileOpen = open[readers[i].UserID]
 	}
 	return c.JSON(fiber.Map{"readers": readers, "all_time": fallback})
 }
