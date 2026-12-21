@@ -40,6 +40,8 @@ const SIDE_SHADE = 0.5;
 const SHELF_PAD = 26;
 // The board the books stand on. Its top edge is their baseline.
 const BOARD_H = 9;
+// Clear air above and below the books, inside the shelf's own frame.
+const FRAME_PAD = 22;
 // Three books on a wide board still read as a shelf somebody emptied. The
 // rest of the run gets the outline of the books that are not there yet, so
 // the gap says "room for more" rather than "something is missing".
@@ -128,8 +130,12 @@ export default function Bookshelf({
   const closed = layout(books, -1, cover, gap, openGap);
   const shelf = layout(books, openIndex, cover, gap, openGap);
 
-  // Fit the closed shelf to the container; an open book that no longer fits
-  // pans the row so it stays in view.
+  // How much room the row has. A row longer than that is swiped, never
+  // shrunk: scaling each shelf to its own contents made a reader's four
+  // shelves disagree with one another, five books coming out full size and
+  // fifteen coming out small in cards of exactly the same width. A book is
+  // the same size on every shelf now, and a long shelf runs off the edge
+  // the way a long shelf does.
   const frameRef = useRef(null);
   const [frameWidth, setFrameWidth] = useState(0);
   useLayoutEffect(() => {
@@ -141,31 +147,30 @@ export default function Bookshelf({
     return () => ro.disconnect();
   }, []);
 
-  const fit = frameWidth ? Math.min(1, frameWidth / closed.width) : 1;
-  const visible = frameWidth ? frameWidth / fit : shelf.width;
+  const visible = frameWidth || shelf.width;
+  const run = visible - 2 * SHELF_PAD;
   // Static per width, so the edge fade does not pop in and out as books open.
-  const canOverflow = frameWidth > 0 && closed.width + cover + 2 * openGap > visible;
-  const overflowing = openIndex >= 0 && shelf.width > visible;
+  const canOverflow = frameWidth > 0 && closed.width > run;
+  const overflowing = frameWidth > 0 && shelf.width > run;
 
-  let rowX = -shelf.width / 2;
-  if (overflowing) {
+  // Books start at the left end and stay there. Opening one near the far
+  // end of a long row slides the row along to bring it into view.
+  const start = -visible / 2 + SHELF_PAD;
+  let rowX = start;
+  if (overflowing && openIndex >= 0) {
     const centre = shelf.slots[openIndex] + cover / 2;
-    rowX = clamp(-centre, visible / 2 - shelf.width, -visible / 2);
+    rowX = clamp(-centre, visible / 2 - SHELF_PAD - shelf.width, start);
   }
-  // Does the row leave bare board beside it? Drives both the alignment and
-  // the empty slots, so the two can never disagree.
-  const roomToSpare = !overflowing
-    && closed.width + GHOST_GAP + GHOST_WIDTHS[0] < visible - 2 * SHELF_PAD;
-  if (roomToSpare) {
-    rowX = -visible / 2 + SHELF_PAD;
-  }
+  // Does the row leave bare board beside it? Drives the empty slots.
+  const roomToSpare = !canOverflow
+    && closed.width + GHOST_GAP + GHOST_WIDTHS[0] < run;
 
   // Outlines for the books that are not there yet, filling the bare run to
   // the right. Sized off the closed row so opening one does not add or drop
   // a slot under the reader's hand.
   const ghosts = [];
   if (roomToSpare) {
-    let free = visible - 2 * SHELF_PAD - closed.width - GHOST_GAP;
+      let free = run - closed.width - GHOST_GAP;
     let x = 0;
     // The two lists are different lengths on purpose: cycled together they
     // take 24 slots to repeat, so a long run never shows an obvious pattern.
@@ -181,15 +186,16 @@ export default function Bookshelf({
     }
   }
 
-  // Swipe (or scroll sideways) to reach books cut off by the edges. The pan
-  // rides on top of the automatic centring and resets when a book opens.
+  // Swipe, drag or scroll sideways to reach books past the edge. This used
+  // to need a book to be open before it would move, so a shelf of fifty
+  // closed books was a wall you could not get past.
   const [pan, setPan] = useState(0);
   const panRef = useRef(0);
   const [panning, setPanning] = useState(false);
-  const panMin = overflowing ? visible / 2 - shelf.width - rowX : 0;
-  const panMax = overflowing ? -visible / 2 - rowX : 0;
-  const range = useRef({ min: panMin, max: panMax, fit });
-  range.current = { min: panMin, max: panMax, fit };
+  const panMin = overflowing ? visible / 2 - SHELF_PAD - shelf.width - rowX : 0;
+  const panMax = overflowing ? start - rowX : 0;
+  const range = useRef({ min: panMin, max: panMax });
+  range.current = { min: panMin, max: panMax };
 
   const movePan = useCallback((v) => { panRef.current = v; setPan(v); }, []);
   useEffect(() => {
@@ -222,8 +228,8 @@ export default function Bookshelf({
       setPanning(true);
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     }
-    const { min, max, fit: scale } = range.current;
-    const raw = d.pan + dx / scale;
+    const { min, max } = range.current;
+    const raw = d.pan + dx;
     // Past either end the row still follows, but reluctantly.
     const over = raw > max ? raw - max : raw < min ? raw - min : 0;
     movePan(raw - over + over * RUBBER);
@@ -247,14 +253,14 @@ export default function Bookshelf({
     // A swipe that ends on a book must not open it.
     swallowClick.current = true;
     setPanning(false);
-    const { min, max, fit: scale } = range.current;
-    movePan(clamp(panRef.current + (d.vx * FLING) / scale, min, max));
+    const { min, max } = range.current;
+    movePan(clamp(panRef.current + d.vx * FLING, min, max));
   };
 
   const onWheel = (e) => {
     if (!overflowing || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    const { min, max, fit: scale } = range.current;
-    movePan(clamp(panRef.current - e.deltaX / scale, min, max));
+    const { min, max } = range.current;
+    movePan(clamp(panRef.current - e.deltaX, min, max));
   };
 
   const buttons = useRef([]);
@@ -312,18 +318,20 @@ export default function Bookshelf({
           WebkitMaskImage: 'linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)',
         } : null),
         // Room above and below for the open book and its shadow.
-        height: (height + 64) * fit,
+        // Room above for a hovered book's lift and below for the shadow
+        // the open one casts. It was 64, which on a half-width card was a
+        // band of white as tall as the heading above it.
+        height: height + FRAME_PAD * 2,
       }}
     >
       {/* The shelf the books stand on. Painted before them, so a book that
           comes forward and the shadow it casts both fall across it.
 
-          The baseline sits 32*fit above the floor of the frame: the row is
-          centred vertically and the frame is 64 taller than a book, so half
-          that padding is below. */}
+          The baseline sits FRAME_PAD above the floor of the frame: the
+          row is centred vertically in a frame that much taller. */}
       <div aria-hidden="true" style={{
         position: 'absolute', left: 0, right: 0,
-        bottom: Math.round(32 * fit) - BOARD_H, height: BOARD_H,
+        bottom: FRAME_PAD - BOARD_H, height: BOARD_H,
         borderRadius: '1px 1px 4px 4px',
         background: 'linear-gradient(#CBB894 0 2px,#BBA178 2px,#A98D62)',
         boxShadow: '0 7px 16px -6px rgba(15,23,42,0.28)',
@@ -331,7 +339,7 @@ export default function Bookshelf({
 
       <div style={{
         position: 'absolute', top: '50%', left: '50%', width: 0, height,
-        marginTop: -height / 2, transform: `scale(${fit})`,
+        marginTop: -height / 2,
       }}>
         {/* Flat on purpose: each book is its own 3D scene, painted in
             z-index order, so an open book always sits in front of its

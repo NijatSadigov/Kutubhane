@@ -851,42 +851,50 @@ function Shelf({ title, items, t, nav, say, reload, empty, favoritesView, readOn
       {items.length === 0 ? <EmptyCard>{empty}</EmptyCard> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Bookshelf
-            books={books} label={title} height={190}
+            books={books} label={title} height={150}
             value={openId} onValueChange={setOpenId}
           />
           {/* The pulled-out book's own strip. One book is out at a time, so
               these controls belong to it and nothing has to be crammed onto
               a cover 34px wide.
 
-              84px whether a book is out or not, which is what the wrapped
-              two-line version measures: on a half-width card the title, the
-              author and the two buttons do not fit on one line, and a card
-              that grows as you pull a book shoves the card beside it down
-              the page under your hand. */}
+              One line, and it cannot become two: the title gives up width
+              before anything wraps, and the author gives it up first. A
+              strip that wrapped needed 84px reserved against the day a book
+              came out, and 84px of mostly white is what a reader saw on
+              every card. The buttons never shrink — they are the point. */}
           <div style={{
-            minHeight: 84, display: 'flex', alignItems: 'center', gap: 10,
-            flexWrap: 'wrap', paddingTop: 2,
+            minHeight: 44, display: 'flex', alignItems: 'center', gap: 10,
+            flexWrap: 'nowrap', overflow: 'hidden', paddingTop: 2,
           }}>
             {current ? (
               <>
-                <span style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>
-                  {current.title}
-                </span>
+                <span style={{
+                  fontSize: 14, fontWeight: 700, color: C.ink,
+                  minWidth: 0, flexShrink: 1, overflow: 'hidden',
+                  textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>{current.title}</span>
                 {current.author && (
-                  <span style={{ fontSize: 13, color: C.dim }}>{current.author}</span>
+                  <span style={{
+                    fontSize: 13, color: C.dim,
+                    minWidth: 0, flexShrink: 4, overflow: 'hidden',
+                    textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>{current.author}</span>
                 )}
                 {current.times > 1 && (
                   <span style={{
                     background: C.deep, color: '#fff', borderRadius: 999,
                     padding: '2px 8px', fontSize: 11, fontWeight: 800,
+                    flexShrink: 0, whiteSpace: 'nowrap',
                   }}>{t('mrb.shelf.timesRead', { n: current.times })}</span>
                 )}
-                <span style={{ flex: 1 }} />
+                <span style={{ flex: 1, minWidth: 0 }} />
                 {current.edition_id && (
                   <button onClick={() => nav(`/app/book/${current.edition_id}`)} style={{
                     minHeight: 36, background: C.brand, color: '#fff', border: 0,
                     borderRadius: 8, padding: '7px 14px', fontSize: 13, fontWeight: 700,
                     cursor: 'pointer', fontFamily: 'inherit',
+                    flexShrink: 0, whiteSpace: 'nowrap',
                   }}>{t('mrb.shelf.openBook')}</button>
                 )}
                 {!readOnly && (
@@ -894,6 +902,7 @@ function Shelf({ title, items, t, nav, say, reload, empty, favoritesView, readOn
                     minHeight: 36, background: 'none', color: C.coralFg, border: 0,
                     padding: '7px 10px', fontSize: 13, fontWeight: 700,
                     cursor: 'pointer', fontFamily: 'inherit',
+                    flexShrink: 0, whiteSpace: 'nowrap',
                   }}>{t('mrb.shelf.removeFrom')}</button>
                 )}
               </>

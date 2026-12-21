@@ -207,22 +207,35 @@ function ShelfPanel({ title, items, nav, t }) {
   return (
     <Panel title={title} count={items.length}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Bookshelf books={books} label={title} height={190}
+        <Bookshelf books={books} label={title} height={150}
           value={openId} onValueChange={setOpenId} />
+        {/* One line that cannot become two, as on the owner's own page:
+            the title gives up width before anything wraps. */}
         <div style={{
-          minHeight: 84, display: 'flex', alignItems: 'center', gap: 10,
-          flexWrap: 'wrap', paddingTop: 2,
+          minHeight: 44, display: 'flex', alignItems: 'center', gap: 10,
+          flexWrap: 'nowrap', overflow: 'hidden', paddingTop: 2,
         }}>
           {current ? (
             <>
-              <span style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>{current.title}</span>
-              {current.author && <span style={{ fontSize: 13, color: C.dim }}>{current.author}</span>}
-              <span style={{ flex: 1 }} />
+              <span style={{
+                fontSize: 14, fontWeight: 700, color: C.ink,
+                minWidth: 0, flexShrink: 1, overflow: 'hidden',
+                textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}>{current.title}</span>
+              {current.author && (
+                <span style={{
+                  fontSize: 13, color: C.dim,
+                  minWidth: 0, flexShrink: 4, overflow: 'hidden',
+                  textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>{current.author}</span>
+              )}
+              <span style={{ flex: 1, minWidth: 0 }} />
               {current.edition_id && (
                 <button onClick={() => nav(`/app/book/${current.edition_id}`)} style={{
                   minHeight: 36, background: C.brand, color: '#fff', border: 0,
                   borderRadius: 8, padding: '7px 14px', fontSize: 13, fontWeight: 700,
                   cursor: 'pointer', fontFamily: 'inherit',
+                  flexShrink: 0, whiteSpace: 'nowrap',
                 }}>{t('mrb.shelf.openBook')}</button>
               )}
             </>
