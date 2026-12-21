@@ -139,9 +139,12 @@ function Profile({ id }) {
         </div>
       </section>
 
-      {shelves.map(([key, labelKey, items]) => (
-        <ShelfPanel key={key} title={t(labelKey)} items={items} nav={nav} t={t} />
-      ))}
+      {/* Two to a row, the same as the owner's own page. */}
+      <div className="mrb-shelf-grid">
+        {shelves.map(([key, labelKey, items]) => (
+          <ShelfPanel key={key} title={t(labelKey)} items={items} nav={nav} t={t} />
+        ))}
+      </div>
 
       {data.reviews?.length > 0 && (
         <Panel title={t('mrb.pub.reviews')} count={data.reviews.length}>
@@ -207,7 +210,7 @@ function ShelfPanel({ title, items, nav, t }) {
         <Bookshelf books={books} label={title} height={190}
           value={openId} onValueChange={setOpenId} />
         <div style={{
-          minHeight: 44, display: 'flex', alignItems: 'center', gap: 10,
+          minHeight: 84, display: 'flex', alignItems: 'center', gap: 10,
           flexWrap: 'wrap', paddingTop: 2,
         }}>
           {current ? (

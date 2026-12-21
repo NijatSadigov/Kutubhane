@@ -450,22 +450,31 @@ export default function MyShelf() {
             <CurrentlyReading loans={active} t={t} nav={nav} say={say} reload={load} />
           </Panel>
 
-          <Shelf
-            title={t('mrb.shelf.favorites')} items={favorites} empty={t('mrb.shelf.noFavorites')}
-            t={t} nav={nav} say={say} reload={load} favoritesView
-          />
-          <Shelf
-            title={t('mrb.shelf.finished')} items={finished} empty={t('mrb.shelf.noFinished')}
-            count={finishedCount} t={t} nav={nav} say={say} reload={load} readOnly
-          />
-          <Shelf
-            title={t('mrb.shelf.want')} items={want} empty={t('mrb.shelf.noWant')}
-            t={t} nav={nav} say={say} reload={load}
-          />
-          <Shelf
-            title={t('mrb.shelf.owned')} items={owned} empty={t('mrb.shelf.noOwned')}
-            t={t} nav={nav} say={say} reload={load}
-          />
+          {/* Two to a row. Full width, four shelves made the page a very
+              long scroll for four small facts, and each board was mostly
+              empty besides. Narrower cards are fuller cards.
+
+              Exactly two, not as-many-as-fit: three fitted on a wide
+              screen and each board then held fewer books than it showed
+              gaps for, which is the thing being fixed. */}
+          <div className="mrb-shelf-grid">
+            <Shelf
+              title={t('mrb.shelf.favorites')} items={favorites} empty={t('mrb.shelf.noFavorites')}
+              t={t} nav={nav} say={say} reload={load} favoritesView
+            />
+            <Shelf
+              title={t('mrb.shelf.finished')} items={finished} empty={t('mrb.shelf.noFinished')}
+              count={finishedCount} t={t} nav={nav} say={say} reload={load} readOnly
+            />
+            <Shelf
+              title={t('mrb.shelf.want')} items={want} empty={t('mrb.shelf.noWant')}
+              t={t} nav={nav} say={say} reload={load}
+            />
+            <Shelf
+              title={t('mrb.shelf.owned')} items={owned} empty={t('mrb.shelf.noOwned')}
+              t={t} nav={nav} say={say} reload={load}
+            />
+          </div>
 
           <MyReviews reviews={reviews} t={t} nav={nav} />
         </div>
@@ -847,9 +856,15 @@ function Shelf({ title, items, t, nav, say, reload, empty, favoritesView, readOn
           />
           {/* The pulled-out book's own strip. One book is out at a time, so
               these controls belong to it and nothing has to be crammed onto
-              a cover 34px wide. */}
+              a cover 34px wide.
+
+              84px whether a book is out or not, which is what the wrapped
+              two-line version measures: on a half-width card the title, the
+              author and the two buttons do not fit on one line, and a card
+              that grows as you pull a book shoves the card beside it down
+              the page under your hand. */}
           <div style={{
-            minHeight: 44, display: 'flex', alignItems: 'center', gap: 10,
+            minHeight: 84, display: 'flex', alignItems: 'center', gap: 10,
             flexWrap: 'wrap', paddingTop: 2,
           }}>
             {current ? (

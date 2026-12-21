@@ -94,6 +94,19 @@
   .mrb-banner-body { padding: 0 20px 20px !important; }
 }
 
+/* The shelves, two to a row. Exactly two rather than as-many-as-fit: three
+   narrow boards hold fewer books than they show gaps for, and the point of
+   the change was fuller cards and a shorter page. One column once a phone
+   cannot give each card a sensible width. */
+.mrb-shelf-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .mrb-shelf-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* A shelf is read along, so it scrolls sideways. Momentum on a phone, and a
    thin rail rather than the browser's default bar, which on a 104px-tall run
    of covers takes up a noticeable share of the shelf. */

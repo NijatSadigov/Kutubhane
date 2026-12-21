@@ -300,7 +300,12 @@ export default function Bookshelf({
       }}
       style={{
         position: 'relative', width: '100%', touchAction: 'pan-y',
-        clipPath: 'inset(0)', userSelect: 'none', WebkitTouchCallout: 'none',
+        // Both, and they are not the same job: clipPath stops the paint,
+        // overflow stops the layout. An empty slot past the right edge is
+        // invisible either way, but without the second it still widens the
+        // document, and on a phone that is a page that scrolls sideways.
+        clipPath: 'inset(0)', overflow: 'hidden',
+        userSelect: 'none', WebkitTouchCallout: 'none',
         // Books cut by the edge fade out, so the row reads as continuing.
         ...(canOverflow ? {
           maskImage: 'linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)',
