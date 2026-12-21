@@ -526,12 +526,13 @@ func GetLeague(c *fiber.Ctx) error {
 		database.DB.Raw(`
 			SELECT COALESCE(SUM(best),0) AS total FROM (
 				SELECT MAX(page) AS best FROM reading_logs
-				WHERE student_id = ? AND created_at >= ? GROUP BY loan_id
+				WHERE student_id = ? AND created_at >= ? GROUP BY `+readingKey("reading_logs")+`
 			) t`, uid, since).Scan(&p)
 		if p.Total == 0 && fallback {
 			database.DB.Raw(`
 				SELECT COALESCE(SUM(best),0) AS total FROM (
-					SELECT MAX(page) AS best FROM reading_logs WHERE student_id = ? GROUP BY loan_id
+					SELECT MAX(page) AS best FROM reading_logs WHERE student_id = ?
+					GROUP BY `+readingKey("reading_logs")+`
 				) t`, uid).Scan(&p)
 		}
 		mine = p.Total
@@ -566,7 +567,7 @@ func readersBySchool(schoolID uint, since time.Time, me uint) ([]Reader, error) 
 		        students.class_group as class,
 		        branches.name as branch,
 		        COALESCE(SUM(reading_logs.page),0) as pages,
-		        COUNT(DISTINCT reading_logs.loan_id) as books`).
+		        COUNT(DISTINCT `+readingKey("reading_logs")+`) as books`).
 		Joins("JOIN students ON students.user_id = reading_logs.student_id").
 		Joins("JOIN branches ON branches.id = students.branch_id").
 		Where("branches.school_id = ? AND reading_logs.created_at >= ?", schoolID, since).

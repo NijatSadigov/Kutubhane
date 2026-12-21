@@ -18,16 +18,71 @@ import (
 // to make copying not worth the trouble, the server has to be the one holding
 // the paper.
 
-// approvedQuestions is the pool a reader can be asked from: the library's own
-// questions and any reader suggestions it has approved. Pending and rejected
-// ones are asked of nobody.
-func approvedQuestions(challengeID uint, editionID uint) []models.QuizQuestion {
+// approvedQuestions is the pool a reader can be asked from: the school's bank
+// for this book — the library's own questions and any reader suggestions it has
+// approved, whichever campaign they were written for. Pending and rejected ones
+// are asked of nobody.
+func approvedQuestions(schoolID, editionID uint) []models.QuizQuestion {
 	var qs []models.QuizQuestion
 	database.DB.
-		Where("challenge_id = ? AND edition_id = ? AND status = ?",
-			challengeID, editionID, models.QuestionApproved).
+		Where("school_id = ? AND edition_id = ? AND status = ?",
+			schoolID, editionID, models.QuestionApproved).
 		Order("sort asc, id asc").Find(&qs)
 	return qs
+}
+
+// questionCount is how many questions a reader could be asked about a book:
+// approved ones only. A reader's suggestion waiting in the queue is not a quiz,
+// and counting it put a quiz step on a book that had nothing to ask.
+func questionCount(schoolID, editionID uint) int64 {
+	var n int64
+	database.DB.Model(&models.QuizQuestion{}).
+		Where("school_id = ? AND edition_id = ? AND status = ?",
+			schoolID, editionID, models.QuestionApproved).
+		Count(&n)
+	return n
+}
+
+// nextQuestionSort puts a new question at the end of the book's bank, so
+// adding one never reshuffles the order readers already see.
+func nextQuestionSort(schoolID, editionID uint) int {
+	var last *int
+	database.DB.Model(&models.QuizQuestion{}).
+		Where("school_id = ? AND edition_id = ? AND status = ?",
+			schoolID, editionID, models.QuestionApproved).
+		Select("MAX(sort)").Scan(&last)
+	if last == nil {
+		return 0
+	}
+	return *last + 1
+}
+
+// onChallengeList reports whether a book is one of the challenge's own.
+//
+// The pool is the school's for the book now, not the challenge's, so it no
+// longer limits by itself which books a quiz can be sat on. Without this a
+// participant could sit, through one challenge, the quiz of any book the school
+// has questions for, and collect that challenge's points for it.
+func onChallengeList(challengeID, editionID uint) bool {
+	var n int64
+	database.DB.Model(&models.ChallengeBook{}).
+		Where("challenge_id = ? AND edition_id = ?", challengeID, editionID).Count(&n)
+	return n > 0
+}
+
+// releaseQuestions is what happens to a campaign's questions when the campaign
+// is deleted. The approved ones are the book's and stay in the bank, so the
+// next campaign on that book starts with them; they simply stop naming a
+// campaign that no longer exists. Suggestions still in its queue, or turned
+// down there, had only that campaign's staff to review them and only its
+// readers to see the verdict, so they go with it.
+func releaseQuestions(challengeID uint) {
+	database.DB.Model(&models.QuizQuestion{}).
+		Where("challenge_id = ? AND status = ?", challengeID, models.QuestionApproved).
+		Update("challenge_id", 0)
+	database.DB.
+		Where("challenge_id = ? AND status <> ?", challengeID, models.QuestionApproved).
+		Delete(&models.QuizQuestion{})
 }
 
 // drawFor picks the questions one reader is asked.

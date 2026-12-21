@@ -132,8 +132,10 @@ func SuggestQuizQuestion(c *fiber.Ctx) error {
 			"error": "That book is not part of this project", "code": "NOT_ON_LIST"})
 	}
 
+	// It is written into the school's bank for the book, but stays in this
+	// campaign's queue: the staff running it are the ones who review it.
 	q := models.QuizQuestion{
-		ChallengeID: challengeID, EditionID: req.EditionID,
+		SchoolID: ch.SchoolID, EditionID: req.EditionID, OriginChallengeID: challengeID,
 		Prompt:  req.Prompt,
 		OptionA: strings.TrimSpace(req.OptionA), OptionB: strings.TrimSpace(req.OptionB),
 		OptionC: strings.TrimSpace(req.OptionC), OptionD: strings.TrimSpace(req.OptionD),
@@ -229,7 +231,8 @@ func GetSuggestedQuestions(c *fiber.Ctx) error {
 }
 
 // ReviewSuggestedQuestion approves a reader's question into the pool, or turns
-// it down. An approved one joins the library's own and is asked from then on.
+// it down. An approved one joins the school's bank for the book and is asked
+// from then on, in this campaign and every later one on the book.
 func ReviewSuggestedQuestion(c *fiber.Ctx) error {
 	p, err := findProject(c)
 	if err != nil {
@@ -264,12 +267,9 @@ func ReviewSuggestedQuestion(c *fiber.Ctx) error {
 			}
 			updates["answer"] = *req.Answer
 		}
-		// Goes to the end of the book's list, so approving one does not
+		// Goes to the end of the book's bank, so approving one does not
 		// reshuffle the order readers already see.
-		var n int64
-		database.DB.Model(&models.QuizQuestion{}).
-			Where("challenge_id = ? AND edition_id = ?", *p.ChallengeID, q.EditionID).Count(&n)
-		updates["sort"] = int(n)
+		updates["sort"] = nextQuestionSort(q.SchoolID, q.EditionID)
 		updates["status"] = models.QuestionApproved
 	} else {
 		updates["status"] = models.QuestionRejected

@@ -493,6 +493,26 @@ with the reasoning:
 
       New dependency: `pdfjs-dist`, imported on demand.
 
+      **Superseded 2026-12-14 (branch `ebook-pages`): readers no longer get
+      the PDF at all.** See `HANDOFF.md`, "E-books are pages". The shelf is
+      still the whole entitlement.
+
+- [x] **E-books are pages, with marks and a narration** (2026-12-14,
+      `ebook-pages`). The librarian's browser turns the PDF into one JPEG per
+      page; the reader is sent one watermarked page at a time; highlighter,
+      pen, notes and bookmarks are kept per pupil; an audiobook turns pages as
+      it plays. Rehearsed on a copy of the database.
+  - [ ] **Every existing e-book needs "Səhifələri hazırla" once** before
+        pupils can open it — the old PDF reader is gone. Do it after deploy.
+  - [ ] Word-by-word highlighting while the narration plays. Needs word
+        timings, which tapping per page does not give; a forced-alignment
+        tool could make them from the sound and the page text the server
+        already holds.
+  - [ ] A narration file is capped at 30 MB by the server's `BodyLimit`; a
+        long chapter as MP3 fits, as WAV it does not.
+  - [ ] Highlights can sit a letter off the word: word boxes are estimated
+        from each PDF text run's width, shared evenly over its letters.
+
 - [x] **A reader's class comes from the invite link.** Done 2026-09-30, and it
       was a first-week blocker rather than a nicety: the sign-up form posted
       only `{name, email, password, role, token}`, so **every self-registered

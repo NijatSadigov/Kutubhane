@@ -275,6 +275,8 @@ export default function ClassReading() {
                           {l.book_title || '—'}
                           <span style={{ fontWeight: 500, color: ink.dim }}>
                             {' · '}{t('mrb.shelf.reachedPage', { n: l.page })}
+                            {l.source === 'SCREEN' && <>{' · '}{t('mrb.shelf.onScreen')}</>}
+                            {l.source === 'AUDIO' && <>{' · '}{t('mrb.shelf.listened')}</>}
                           </span>
                         </div>
                         {/* The pupil's own words, so they are set apart from

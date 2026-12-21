@@ -9,7 +9,8 @@
 // modal over a #0E3159 55% scrim, 13px controls on #CBD5E1 borders.
 
 import { useEffect, useState } from 'react';
-import api, { assetUrl } from '../../api/axios';
+import api from '../../api/axios';
+import EbookPanel from '../components/EbookPanel';
 import { shell, ink, radius, font } from '../theme';
 import { Btn, Input, Alert } from '../components/StaffShell';
 
@@ -105,7 +106,7 @@ export function EditTitle({ book, t, say, onClose, onSaved }) {
       form.append('file', file);
       const res = await api.post('/upload/' + kind, form);
       const url = res.data?.url || res.data?.path;
-      await api.put('/books/' + book.id, kind === 'cover' ? { cover_url: url } : { ebook_url: url });
+      await api.put('/books/' + book.id, { cover_url: url });
       say(t('staff.inv.uploaded'));
       onSaved();
     } catch { say(t('msg.opFailed')); }
@@ -155,18 +156,11 @@ export function EditTitle({ book, t, say, onClose, onSaved }) {
           <input type="file" accept="image/*" disabled={!!uploading}
             onChange={(e) => upload('cover', e.target.files?.[0])} style={{ fontSize: 12 }} />
         </Field>
-        <Field label={t('staff.inv.ebook')}>
-          <input type="file" accept="application/pdf" disabled={!!uploading}
-            onChange={(e) => upload('ebook', e.target.files?.[0])} style={{ fontSize: 12 }} />
-        </Field>
       </Row>
 
-      {book.ebook_url ? (
-        <a href={assetUrl(book.ebook_url)} target="_blank" rel="noreferrer"
-          style={{ fontSize: 13, fontWeight: 700, color: '#0E3159' }}>
-          {t('staff.inv.openEbook')} →
-        </a>
-      ) : null}
+      {/* The e-book: a PDF in, pages out, and the audio book on top. It saves
+          as it goes, so it does not close the dialog the way Save does. */}
+      <EbookPanel book={book} t={t} say={say} />
 
       <Footer
         danger={<Btn kind="danger" onClick={remove} disabled={busy}>{t('staff.inv.deleteTitle')}</Btn>}

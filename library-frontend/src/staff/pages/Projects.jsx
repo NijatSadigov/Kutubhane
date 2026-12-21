@@ -729,6 +729,10 @@ function ReadingList({ project: p, t, say, onChanged }) {
 
       {books.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {/* The questions are the school's bank for each book, shared with
+              every other campaign on it, so deleting one here deletes it
+              there too. Said once, above the list, rather than on every ✕. */}
+          <span style={{ fontSize: 12, color: ink.dim }}>{t('staff.pr.bankNote')}</span>
           {books.map((b) => (
             <div key={b.edition_id} style={{
               border: '1px solid ' + shell.border, borderRadius: radius.control,

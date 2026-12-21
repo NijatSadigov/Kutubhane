@@ -100,9 +100,7 @@ func GetChallenge(c *fiber.Ctx) error {
 	books := make([]fiber.Map, 0, len(ch.Books))
 	for _, b := range ch.Books {
 		p := progress[b.EditionID]
-		var questions int64
-		database.DB.Model(&models.QuizQuestion{}).
-			Where("challenge_id = ? AND edition_id = ?", ch.ID, b.EditionID).Count(&questions)
+		questions := questionCount(ch.SchoolID, b.EditionID)
 
 		title := b.Edition.Title
 		if title == "" {
@@ -169,9 +167,7 @@ func challengeSummary(ch models.Challenge, uid uint) fiber.Map {
 	// has passed — or, where no quiz exists yet, books they have marked read.
 	verified := 0
 	for _, b := range ch.Books {
-		var questions int64
-		database.DB.Model(&models.QuizQuestion{}).
-			Where("challenge_id = ? AND edition_id = ?", ch.ID, b.EditionID).Count(&questions)
+		questions := questionCount(ch.SchoolID, b.EditionID)
 
 		p := progress[b.EditionID]
 		maxPoints += models.PointsRead + models.PointsReview
@@ -337,10 +333,14 @@ func GetQuiz(c *fiber.Ctx) error {
 	if err := database.DB.First(&ch, challengeID).Error; err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Challenge not found"})
 	}
+	if !onChallengeList(ch.ID, uint(editionID)) {
+		return c.Status(404).JSON(fiber.Map{"error": "That book is not part of this challenge", "code": "NOT_ON_LIST"})
+	}
 
 	// Only approved questions are ever asked, and only this reader's draw of
-	// them. The pool never leaves the server.
-	pool := approvedQuestions(uint(challengeID), uint(editionID))
+	// them. The pool is the school's bank for the book; it never leaves the
+	// server.
+	pool := approvedQuestions(ch.SchoolID, uint(editionID))
 	if len(pool) == 0 {
 		return c.Status(404).JSON(fiber.Map{"error": "No quiz for this book", "code": "NO_QUIZ"})
 	}
@@ -387,8 +387,11 @@ func SubmitQuiz(c *fiber.Ctx) error {
 	if err := database.DB.First(&ch, challengeID).Error; err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Challenge not found"})
 	}
+	if !onChallengeList(ch.ID, req.EditionID) {
+		return c.Status(404).JSON(fiber.Map{"error": "That book is not part of this challenge", "code": "NOT_ON_LIST"})
+	}
 
-	pool := approvedQuestions(uint(challengeID), req.EditionID)
+	pool := approvedQuestions(ch.SchoolID, req.EditionID)
 	if len(pool) == 0 {
 		return c.Status(404).JSON(fiber.Map{"error": "No quiz for this book", "code": "NO_QUIZ"})
 	}
@@ -607,8 +610,9 @@ func CreateChallenge(c *fiber.Ctx) error {
 	return c.JSON(ch)
 }
 
-// AddQuizQuestion appends a question to a challenge book. The answer index is
-// accepted here and never returned to students.
+// AddQuizQuestion writes a question about a book on a challenge into the
+// school's bank for that book, where every later campaign on it can ask it too.
+// The answer index is accepted here and never returned to students.
 func AddQuizQuestion(c *fiber.Ctx) error {
 	schoolID, err := callerSchoolID(c)
 	if err != nil {
@@ -640,14 +644,11 @@ func AddQuizQuestion(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "The answer must be 0-3"})
 	}
 
-	var n int64
-	database.DB.Model(&models.QuizQuestion{}).
-		Where("challenge_id = ? AND edition_id = ?", challengeID, req.EditionID).Count(&n)
-
 	q := models.QuizQuestion{
-		ChallengeID: uint(challengeID), EditionID: req.EditionID, Prompt: req.Prompt,
+		SchoolID: ch.SchoolID, EditionID: req.EditionID, OriginChallengeID: ch.ID,
+		Prompt:  req.Prompt,
 		OptionA: req.OptionA, OptionB: req.OptionB, OptionC: req.OptionC, OptionD: req.OptionD,
-		Answer: req.Answer, Sort: int(n),
+		Answer: req.Answer, Sort: nextQuestionSort(ch.SchoolID, req.EditionID),
 	}
 	if err := database.DB.Create(&q).Error; err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Could not add question"})
@@ -655,7 +656,8 @@ func AddQuizQuestion(c *fiber.Ctx) error {
 	return c.JSON(q)
 }
 
-// DeleteChallenge removes a challenge and everything hanging off it.
+// DeleteChallenge removes a challenge and everything hanging off it — except
+// the questions it wrote, which belong to the book (see releaseQuestions).
 func DeleteChallenge(c *fiber.Ctx) error {
 	schoolID, err := callerSchoolID(c)
 	if err != nil {
@@ -674,7 +676,7 @@ func DeleteChallenge(c *fiber.Ctx) error {
 	database.DB.Where("challenge_id = ?", id).Delete(&models.ChallengeBook{})
 	database.DB.Where("challenge_id = ?", id).Delete(&models.ChallengeParticipant{})
 	database.DB.Where("challenge_id = ?", id).Delete(&models.ChallengeProgress{})
-	database.DB.Where("challenge_id = ?", id).Delete(&models.QuizQuestion{})
+	releaseQuestions(uint(id))
 	database.DB.Where("challenge_id = ?", id).Delete(&models.QuizAttempt{})
 	database.DB.Delete(&models.Challenge{}, id)
 	return c.JSON(fiber.Map{"deleted": true})

@@ -381,6 +381,10 @@ schools are partners is the Phase 3 alliance work, and without it there is
 nothing to check a school administrator's choice against. The endpoint answers
 `NO_ALLIANCES` and the screen says so.
 
+> **Superseded on branch `ebook-pages` (2026-12-14)** — see "E-books are
+> pages" below. What follows is how the first reader worked, kept because the
+> reasoning about screenshots and entitlement still holds.
+
 **E-books are read in the browser, and are no longer a public file.**
 
 Said plainly, because it is easy to oversell: **a web page cannot stop a
@@ -408,6 +412,42 @@ not protection, and the code says so where they are.
 
 `pdfjs-dist` is a new dependency, loaded on demand so the reader app does not
 carry it for visits that never open a book.
+
+**E-books are pages** (branch `ebook-pages`, 2026-12-14). The buyer's rule: a
+pupil must never hold the book as a file. So the reader no longer gets the PDF
+at all; `GET /api/ebook/:id` answers `PAGES_ONLY` to anyone but staff.
+
+- **Making pages happens in the librarian's browser**, because the cPanel
+  host runs our one static binary and nothing else — no poppler, no
+  ImageMagick. `staff/components/EbookPanel.jsx` renders each page with pdf.js
+  at 1400 px, pulls word boxes out of the text layer, and uploads them three at
+  a time between `POST /ebook/:id/pages/start` and `/finish`. A remake bumps
+  the edition's `version`, writes to `uploads/ebooks/pages/<id>/v<n>/`, and
+  removes the old folder only when the new one is complete. Two pdf.js 6
+  traps, both found in rehearsal: the document has no `destroy()` (the loading
+  task does), and a normal render waits for animation frames, which a
+  background tab never gets — so it renders with `intent: 'print'`.
+- **A page goes out one at a time** (`GET /ebook/:id/pages/:seq/image`) with
+  the reader's name, number and the date drawn into its pixels by the server
+  (`golang.org/x/image`, Go font, which lacks ə/Ə: they are drawn as e/E).
+  `Cache-Control: no-store`; the reader draws it onto a canvas, never an
+  `<img>`. Pacing is a token bucket in memory per user: about 30 new pages at
+  once, then one every four seconds; pages seen in the last half hour are
+  free. It resets on restart, which is acceptable for a deterrent.
+- **Words never leave the server.** `/words` sends only boxes, so a highlight
+  can snap to a word without the text being copyable from the network tab.
+- **Marks** (`annotations`) are per pupil, as fractions of the page, keyed by
+  an id the browser makes, so a retried save is the same mark. Unsent changes
+  wait in localStorage. Pen strokes are kept in the book; highlights, notes and
+  bookmarks also list on the shelf's notes tab (`GET /api/annotations`).
+- **A narration** is sound files (`audio_parts`) plus one row per page saying
+  which file and millisecond it starts at (`audio_marks`), tapped in by the
+  librarian while it plays. Sound is served from a public route with an HMAC
+  link valid eight hours, because an `<audio>` element cannot send our
+  Authorization header. Listening is diary source `AUDIO`.
+- **The diary counts printed pages**, not PDF pages: a screen or audio entry at
+  PDF page `seq` is logged as the nearest numeric label at or before it, and
+  front matter logs nothing.
 
 **The quiz has rules, and they are enforced on the server.** Seconds per
 question, how many of the pool each reader is asked, one attempt, and readers

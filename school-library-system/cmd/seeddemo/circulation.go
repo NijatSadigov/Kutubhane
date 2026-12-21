@@ -280,8 +280,10 @@ func (s *seeder) finishDiary(loan models.Loan) error {
 		if when.Before(loan.IssueDate) {
 			when = loan.IssueDate.AddDate(0, 0, k-1)
 		}
+		loanID := loan.ID
 		if err := s.tx.Create(&models.ReadingLog{
-			LoanID:    loan.ID,
+			LoanID:    &loanID,
+			EditionID: s.editionOfLoan(loan),
 			StudentID: loan.StudentID,
 			Page:      page,
 			Note:      diaryNotes[(int(loan.ID)*3+k)%len(diaryNotes)],

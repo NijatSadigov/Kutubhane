@@ -3,7 +3,9 @@ package handlers
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"school-library-system/database"
 	"school-library-system/models"
@@ -76,6 +78,15 @@ func GetEbook(c *fiber.Ctx) error {
 	}
 	role, _ := c.Locals("role").(string)
 
+	// The whole PDF is only for the staff who turn it into pages. Readers —
+	// teachers included — read the pages (GetEbookPage), so the file itself
+	// never reaches anyone who did not upload it.
+	if role != "librarian" && role != "admin" && role != "manager" {
+		return c.Status(403).JSON(fiber.Map{
+			"error": "E-books are read page by page",
+			"code":  "PAGES_ONLY"})
+	}
+
 	var book models.Book
 	if err := database.DB.First(&book, c.Params("id")).Error; err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Book not found"})
@@ -129,24 +140,176 @@ func GetEbookInfo(c *fiber.Ctx) error {
 		title = book.CatalogEdition.Title
 	}
 
-	// The watermark. A name is the deterrent that works, so it is not optional
-	// and not something the page decides for itself.
-	mark := ""
-	var stu models.Student
-	if database.DB.Where("user_id = ?", uid).First(&stu).Error == nil {
-		mark = stu.Name
-	} else {
-		var u models.User
-		if database.DB.First(&u, uid).Error == nil {
-			mark = u.Email
-		}
+	// The book as pages, once a librarian has prepared them. A PDF that has
+	// not been turned into pages yet is an e-book nobody can open: has_ebook
+	// says there is one, ready says it is not readable yet.
+	var de models.DigitalEdition
+	found := database.DB.Where("book_id = ?", book.ID).Limit(1).Find(&de).RowsAffected > 0
+	ready := found && de.Status == models.DigitalReady
+	allowed := ready && canReadEbook(uid, book, role)
+	status := ""
+	if found {
+		status = de.Status
 	}
 
-	return c.JSON(fiber.Map{
-		"book_id":   book.ID,
-		"title":     title,
-		"has_ebook": strings.TrimSpace(book.EBookURL) != "",
-		"allowed":   strings.TrimSpace(book.EBookURL) != "" && canReadEbook(uid, book, role),
-		"watermark": mark,
-	})
+	resp := fiber.Map{
+		"book_id":        book.ID,
+		"title":          title,
+		"has_ebook":      found || strings.TrimSpace(book.EBookURL) != "",
+		"has_pdf":        strings.TrimSpace(book.EBookURL) != "",
+		"ready":          ready,
+		"digital_status": status,
+		"allowed":        allowed,
+		// The name drawn into every page, said out loud by the reader too: a
+		// deterrent nobody knows about deters nobody.
+		"watermark": readerName(uid),
+	}
+	if allowed {
+		type pageMeta struct {
+			Seq    int    `json:"seq"`
+			Label  string `json:"label"`
+			Width  int    `json:"width"`
+			Height int    `json:"height"`
+		}
+		pages := []pageMeta{}
+		database.DB.Model(&models.DigitalPage{}).Select("seq, label, width, height").
+			Where("digital_edition_id = ?", de.ID).Order("seq").Scan(&pages)
+		var pos models.ReadingPosition
+		database.DB.Where("user_id = ? AND digital_edition_id = ?", uid, de.ID).Limit(1).Find(&pos)
+		resp["digital"] = fiber.Map{
+			"id": de.ID, "version": de.Version, "page_count": de.PageCount, "pages": pages,
+		}
+		resp["position"] = pos.PageSeq
+		resp["audio"] = readerAudio(uid, de.ID)
+	}
+	return c.JSON(resp)
+}
+
+// LogScreenReading is the e-reader writing the reading diary: the furthest
+// page this reader has had open long enough to read. The reader decides what
+// counts as read (a page open for 20 seconds) and when to say so (on leaving
+// the book, or after ten minutes of nothing happening); this decides what the
+// diary makes of it.
+//
+// **One screen entry per book per day.** The reader reports several times in a
+// sitting, and a diary with a row for every report is a diary nobody reads, so
+// a report on a day that already has an entry for this book moves that entry's
+// page on instead of adding a row. A streak counts days, and pages advanced
+// count the furthest page, so neither loses anything by it.
+//
+// Opening a book and closing it again without getting further is not reading,
+// and writes nothing.
+//
+// Only a pupil keeps a diary. Staff open e-books to check what was uploaded,
+// which is not reading, so for them this answers and writes nothing.
+func LogScreenReading(c *fiber.Ctx) error {
+	uid, err := currentUserID(c)
+	if err != nil {
+		return err
+	}
+	role, _ := c.Locals("role").(string)
+
+	// seq is the page reader's page, 1…N in the order of the pages; page is
+	// a printed page number, for a caller that already has one. mode
+	// "audio" is the audio book turning the pages while the reader listens.
+	var req struct {
+		Page int    `json:"page"`
+		Seq  int    `json:"seq"`
+		Mode string `json:"mode"`
+	}
+	if err := c.BodyParser(&req); err != nil || (req.Page <= 0 && req.Seq <= 0) {
+		return c.Status(400).JSON(fiber.Map{"error": "A page is required"})
+	}
+	source := models.ReadScreen
+	if req.Mode == "audio" {
+		source = models.ReadAudio
+	}
+
+	var book models.Book
+	if err := database.DB.Preload("CatalogEdition").First(&book, c.Params("id")).Error; err != nil {
+		return c.Status(404).JSON(fiber.Map{"error": "Book not found"})
+	}
+	var de models.DigitalEdition
+	hasPages := database.DB.Where("book_id = ? AND status = ?", book.ID, models.DigitalReady).Limit(1).Find(&de).RowsAffected > 0
+	if !hasPages && strings.TrimSpace(book.EBookURL) == "" {
+		return c.Status(404).JSON(fiber.Map{"error": "No e-book for this title", "code": "NO_EBOOK"})
+	}
+	if !canReadEbook(uid, book, role) {
+		return c.Status(403).JSON(fiber.Map{
+			"error": "Add this book to your shelf to read it",
+			"code":  "NOT_YOURS"})
+	}
+	// A pupil can only reach here through the shelf, which needs the edition,
+	// so a missing one means somebody who keeps no diary.
+	if role != "student" || book.EditionID == nil {
+		return c.JSON(fiber.Map{"logged": false})
+	}
+
+	// The PDF may carry a cover and front matter the printed count does not,
+	// so its page numbers can run past the book's. The diary is in the book's
+	// pages, so it stops at the last of them.
+	page := req.Page
+	if req.Seq > 0 {
+		if !hasPages {
+			return c.Status(400).JSON(fiber.Map{"error": "This e-book has no pages yet"})
+		}
+		page = printedPage(de.ID, req.Seq)
+		if page <= 0 {
+			// Still in the cover and front matter: nothing of the book's own
+			// pages read yet.
+			return c.JSON(fiber.Map{"logged": false})
+		}
+	}
+	pc := book.PageCount
+	if book.CatalogEdition != nil && book.CatalogEdition.PageCount > 0 {
+		pc = book.CatalogEdition.PageCount
+	}
+	if pc > 0 && page > pc {
+		page = pc
+	}
+
+	var last models.ReadingLog
+	found := database.DB.
+		Where("student_id = ? AND edition_id = ? AND source = ?", uid, *book.EditionID, source).
+		Order("created_at desc").Limit(1).Find(&last).RowsAffected > 0
+
+	now := time.Now()
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	if found && !last.CreatedAt.Before(dayStart) {
+		if page > last.Page {
+			database.DB.Model(&last).Update("page", page)
+			last.Page = page
+		}
+		return c.JSON(fiber.Map{"logged": true, "entry": last})
+	}
+	if found && page <= last.Page {
+		return c.JSON(fiber.Map{"logged": false})
+	}
+
+	entry := models.ReadingLog{
+		EditionID: book.EditionID,
+		Source:    source,
+		StudentID: uid,
+		Page:      page,
+	}
+	if err := database.DB.Create(&entry).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Could not save entry"})
+	}
+	return c.JSON(fiber.Map{"logged": true, "entry": entry})
+}
+
+// printedPage is the number printed on page seq, or on the nearest page
+// before it that has one: a chapter's blank last page is still page 40-odd.
+// 0 while still in front matter that has no arabic numbers.
+func printedPage(deID uint, seq int) int {
+	var labels []string
+	database.DB.Model(&models.DigitalPage{}).
+		Where("digital_edition_id = ? AND seq <= ?", deID, seq).
+		Order("seq desc").Limit(40).Pluck("label", &labels)
+	for _, l := range labels {
+		if n, err := strconv.Atoi(strings.TrimSpace(l)); err == nil && n > 0 {
+			return n
+		}
+	}
+	return 0
 }

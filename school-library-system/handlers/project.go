@@ -324,7 +324,8 @@ func DeleteProject(c *fiber.Ctx) error {
 	// screen can reach or take down again.
 	if p.ChallengeID != nil {
 		database.DB.Where("challenge_id = ?", *p.ChallengeID).Delete(&models.ChallengeBook{})
-		database.DB.Where("challenge_id = ?", *p.ChallengeID).Delete(&models.QuizQuestion{})
+		// Its approved questions stay: they are the book's, in the school's bank.
+		releaseQuestions(*p.ChallengeID)
 		database.DB.Where("challenge_id = ?", *p.ChallengeID).Delete(&models.ChallengeParticipant{})
 		database.DB.Where("challenge_id = ?", *p.ChallengeID).Delete(&models.ChallengeProgress{})
 		database.DB.Where("challenge_id = ?", *p.ChallengeID).Delete(&models.QuizSession{})

@@ -294,7 +294,8 @@ func readerMetrics(uid uint) map[string]int {
 	var pages struct{ Total int }
 	database.DB.Raw(`
 		SELECT COALESCE(SUM(best),0) AS total FROM (
-			SELECT MAX(page) AS best FROM reading_logs WHERE student_id = ? GROUP BY loan_id
+			SELECT MAX(page) AS best FROM reading_logs WHERE student_id = ?
+			GROUP BY `+readingKey("reading_logs")+`
 		) t`, uid).Scan(&pages)
 	m[models.BadgePages] = pages.Total
 
@@ -397,17 +398,17 @@ func GetShelfSummary(c *fiber.Ctx) error {
 	// quietly understate the rate.
 	database.DB.Raw(`
 		WITH measurable AS (
-			SELECT loan_id FROM reading_logs
-			WHERE student_id = ? GROUP BY loan_id HAVING COUNT(*) > 1
+			SELECT `+readingKey("reading_logs")+` AS rk FROM reading_logs
+			WHERE student_id = ? GROUP BY 1 HAVING COUNT(*) > 1
 		)
 		SELECT
 			(SELECT COALESCE(SUM(mx - mn), 0) FROM (
 				SELECT MAX(page) AS mx, MIN(page) AS mn FROM reading_logs
-				WHERE student_id = ? AND loan_id IN (SELECT loan_id FROM measurable)
-				GROUP BY loan_id
+				WHERE student_id = ? AND `+readingKey("reading_logs")+` IN (SELECT rk FROM measurable)
+				GROUP BY `+readingKey("reading_logs")+`
 			) p) AS pages,
 			(SELECT COUNT(DISTINCT created_at::date) FROM reading_logs
-			 WHERE student_id = ? AND loan_id IN (SELECT loan_id FROM measurable)
+			 WHERE student_id = ? AND `+readingKey("reading_logs")+` IN (SELECT rk FROM measurable)
 			) AS days`, uid, uid, uid).Scan(&speed)
 	pagesPerDay := 0.0
 	if speed.Days > 0 {

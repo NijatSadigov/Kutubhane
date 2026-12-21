@@ -82,6 +82,14 @@ func main() {
 		&models.ProjectUpdate{},
 		// How a reader presents themselves, and who may look.
 		&models.ProfileSettings{},
+		// E-books as pages, and what readers do with them.
+		&models.DigitalEdition{},
+		&models.DigitalPage{},
+		&models.Annotation{},
+		&models.ReadingPosition{},
+		&models.AudioTrack{},
+		&models.AudioPart{},
+		&models.AudioMark{},
 	)
 	// 2b. Catalog integrity constraints that AutoMigrate cannot express.
 	//
@@ -107,6 +115,15 @@ func main() {
 	// 2c. Genre and topic belong to the Work, not to a branch's own list. Moves
 	// any still on a holding; idempotent, so it is safe on every boot.
 	database.BackfillWorkGenres()
+
+	// 2d. Quiz questions belong to the book in a school's bank, not to one
+	// challenge. Gives the older rows their school; idempotent.
+	database.BackfillQuizBank()
+
+	// 2e. A diary entry says which edition it is about, so reading on screen —
+	// which has no loan — can sit in the same diary. Gives the older entries
+	// their edition; idempotent.
+	database.BackfillReadingLogEditions()
 
 	// 3. Seed Default Statuses for Each Branch
 	var branches []models.Branch

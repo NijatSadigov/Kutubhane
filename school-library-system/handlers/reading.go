@@ -4,6 +4,7 @@ import (
 	"math"
 	"school-library-system/database"
 	"school-library-system/models"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -153,8 +154,11 @@ func AddReadingLog(c *fiber.Ctx) error {
 		page = pc
 	}
 
+	loanID := req.LoanID
 	entry := models.ReadingLog{
-		LoanID:    req.LoanID,
+		LoanID:    &loanID,
+		EditionID: loan.BookCopy.Book.EditionID,
+		Source:    models.ReadPaper,
 		StudentID: uid,
 		Page:      page,
 		Note:      req.Note,
@@ -209,29 +213,89 @@ func GetStudentReading(c *fiber.Ctx) error {
 	var logs []models.ReadingLog
 	database.DB.Where("student_id = ?", studentID).Order("created_at asc").Find(&logs)
 
-	// Aggregate the diary entries per loan: earliest/latest timestamp and the
-	// furthest page reached.
-	type agg struct {
-		maxPage int
-		first   time.Time
-		last    time.Time
-		hasLog  bool
+	// Aggregate the diary per book. A book is its edition: read on paper or on
+	// screen, borrowed once or twice, it is one book, and its progress is the
+	// furthest page reached in any of them. Only a holding with no catalogue
+	// edition behind it falls back to its loan. readingKey says the same for
+	// the SQL side, and the two have to agree.
+	type book struct {
+		loans     []models.Loan // oldest first
+		editionID *uint
+		maxPage   int
+		minPage   int
+		entries   int
+		first     time.Time
+		last      time.Time
+		hasLog    bool
+		onScreen  bool
 	}
-	byLoan := map[uint]*agg{}
+	byKey := map[string]*book{}
+	order := []string{}
+	get := func(key string) *book {
+		b := byKey[key]
+		if b == nil {
+			b = &book{}
+			byKey[key] = b
+			order = append(order, key)
+		}
+		return b
+	}
+	keyOf := func(editionID, loanID *uint) string {
+		switch {
+		case editionID != nil:
+			return "E" + strconv.FormatUint(uint64(*editionID), 10)
+		case loanID != nil:
+			return "L" + strconv.FormatUint(uint64(*loanID), 10)
+		}
+		return ""
+	}
+
+	sort.SliceStable(loans, func(i, j int) bool { return loans[i].IssueDate.Before(loans[j].IssueDate) })
+	for i := range loans {
+		l := loans[i]
+		b := get(keyOf(l.BookCopy.Book.EditionID, &l.ID))
+		b.loans = append(b.loans, l)
+		b.editionID = l.BookCopy.Book.EditionID
+	}
+
+	// Editions read on screen, for the title of a book with no loan and of
+	// each screen entry in the diary below.
+	screenEds := map[uint]models.Edition{}
+	var screenIDs []uint
 	for _, lg := range logs {
-		a := byLoan[lg.LoanID]
-		if a == nil {
-			a = &agg{first: lg.CreatedAt}
-			byLoan[lg.LoanID] = a
+		key := keyOf(lg.EditionID, lg.LoanID)
+		if key == "" {
+			continue // neither a loan nor an edition: says nothing about any book
 		}
-		if lg.Page > a.maxPage {
-			a.maxPage = lg.Page
+		b := get(key)
+		if b.editionID == nil {
+			b.editionID = lg.EditionID
 		}
-		if !a.hasLog || lg.CreatedAt.Before(a.first) {
-			a.first = lg.CreatedAt
+		if lg.Source == models.ReadScreen && lg.EditionID != nil {
+			if !b.onScreen {
+				screenIDs = append(screenIDs, *lg.EditionID)
+			}
+			b.onScreen = true
 		}
-		a.last = lg.CreatedAt
-		a.hasLog = true
+		if !b.hasLog || lg.Page < b.minPage {
+			b.minPage = lg.Page
+		}
+		if lg.Page > b.maxPage {
+			b.maxPage = lg.Page
+		}
+		if !b.hasLog || lg.CreatedAt.Before(b.first) {
+			b.first = lg.CreatedAt
+		}
+		b.last = lg.CreatedAt
+		b.hasLog = true
+		b.entries++
+	}
+	if len(screenIDs) > 0 {
+		var eds []models.Edition
+		database.DB.Preload("Work.Author").Preload("Work.Genre").Where("id IN ?", screenIDs).Find(&eds)
+		for _, e := range eds {
+			screenEds[e.ID] = e
+		}
 	}
 
 	booksRead := 0
@@ -243,7 +307,12 @@ func GetStudentReading(c *fiber.Ctx) error {
 	maxG := 0
 
 	type BookProg struct {
-		LoanID      uint   `json:"loan_id"`
+		// The latest loan of the book; 0 for a book only ever read on screen.
+		LoanID    uint   `json:"loan_id"`
+		EditionID *uint  `json:"edition_id"`
+		Source    string `json:"source"` // PAPER when there is a loan, else SCREEN
+		// Some of it was read on screen, whether or not there is a loan.
+		OnScreen    bool   `json:"on_screen"`
 		Title       string `json:"title"`
 		PageCount   int    `json:"page_count"`
 		CurrentPage int    `json:"current_page"`
@@ -252,29 +321,52 @@ func GetStudentReading(c *fiber.Ctx) error {
 	}
 	books := []BookProg{}
 
-	for _, l := range loans {
-		pc := l.BookCopy.Book.PageCount
-		code := ""
-		if l.StatusID != nil {
-			code = l.Status.Code
+	days := func(from, to time.Time) float64 {
+		d := to.Sub(from).Hours() / 24
+		if d < 0.5 {
+			d = 0.5
 		}
-		returned := l.ReturnDate != nil || code == "RETURNED"
+		return d
+	}
 
-		a := byLoan[l.ID]
-		current := 0
-		if a != nil {
-			current = a.maxPage
+	for _, key := range order {
+		b := byKey[key]
+		pc, title, genre, code := 0, "", "", ""
+		var returnedLoan *models.Loan
+		if n := len(b.loans); n > 0 {
+			latest := b.loans[n-1]
+			pc = latest.BookCopy.Book.PageCount
+			title = latest.BookCopy.Book.Title
+			genre = bookGenreName(latest.BookCopy.Book)
+			if latest.StatusID != nil {
+				code = latest.Status.Code
+			}
+			for i := range b.loans {
+				l := &b.loans[i]
+				if l.ReturnDate != nil || (l.StatusID != nil && l.Status.Code == "RETURNED") {
+					returnedLoan = l
+				}
+			}
+		} else if b.editionID != nil {
+			ed := screenEds[*b.editionID]
+			pc, title, genre = ed.PageCount, ed.Title, ed.Work.Genre.Name
+			if title == "" {
+				title = ed.Work.Title
+			}
 		}
+
+		current := b.maxPage
 		// A returned book with no diary entries is assumed finished — keeps parity
 		// with the old "pages read = sum of returned books' page counts" behavior.
-		if returned && current == 0 {
+		if returnedLoan != nil && current == 0 {
 			current = pc
 		}
 		if pc > 0 && current > pc {
 			current = pc
 		}
-
-		if returned {
+		// Finished: given back, or read to the last page — which is the only
+		// way a book read on screen can say so.
+		if returnedLoan != nil || (pc > 0 && current >= pc) {
 			booksRead++
 		}
 		totalPages += current
@@ -284,44 +376,42 @@ func GetStudentReading(c *fiber.Ctx) error {
 			percent = current * 100 / pc
 		}
 
-		// Reading speed: prefer diary timestamps (pages reached / days since issue);
-		// fall back to loan duration for finished books that were never logged.
-		if a != nil && a.hasLog {
-			days := a.last.Sub(l.IssueDate).Hours() / 24
-			if days < 0.5 {
-				days = 0.5
-			}
+		// Reading speed. With a loan: pages reached over the days since it was
+		// first borrowed. Screen only: no issue date to start from, so only the
+		// advance between two entries counts. Never logged but given back: the
+		// loan's length, as before.
+		switch {
+		case b.hasLog && len(b.loans) > 0:
 			speedPages += float64(current)
-			speedDays += days
-		} else if returned && pc > 0 {
-			end := l.IssueDate
-			if l.ReturnDate != nil {
-				end = *l.ReturnDate
-			}
-			days := end.Sub(l.IssueDate).Hours() / 24
-			if days < 0.5 {
-				days = 0.5
+			speedDays += days(b.loans[0].IssueDate, b.last)
+		case b.hasLog && b.entries > 1 && b.maxPage > b.minPage:
+			speedPages += float64(b.maxPage - b.minPage)
+			speedDays += days(b.first, b.last)
+		case !b.hasLog && returnedLoan != nil && pc > 0:
+			end := returnedLoan.IssueDate
+			if returnedLoan.ReturnDate != nil {
+				end = *returnedLoan.ReturnDate
 			}
 			speedPages += float64(pc)
-			speedDays += days
+			speedDays += days(returnedLoan.IssueDate, end)
 		}
 
-		if g := bookGenreName(l.BookCopy.Book); g != "" {
-			genreCounts[g]++
-			if genreCounts[g] > maxG {
-				maxG = genreCounts[g]
-				favGenre = g
+		if genre != "" {
+			genreCounts[genre]++
+			if genreCounts[genre] > maxG {
+				maxG = genreCounts[genre]
+				favGenre = genre
 			}
 		}
 
-		books = append(books, BookProg{
-			LoanID:      l.ID,
-			Title:       l.BookCopy.Book.Title,
-			PageCount:   pc,
-			CurrentPage: current,
-			Percent:     percent,
-			StatusCode:  code,
-		})
+		prog := BookProg{
+			EditionID: b.editionID, Source: models.ReadScreen, OnScreen: b.onScreen,
+			Title: title, PageCount: pc, CurrentPage: current, Percent: percent, StatusCode: code,
+		}
+		if n := len(b.loans); n > 0 {
+			prog.LoanID, prog.Source = b.loans[n-1].ID, models.ReadPaper
+		}
+		books = append(books, prog)
 	}
 
 	speed := 0.0
@@ -359,8 +449,10 @@ func GetStudentReading(c *fiber.Ctx) error {
 	}
 
 	type LogDTO struct {
-		ID        uint      `json:"id"`
-		LoanID    uint      `json:"loan_id"`
+		ID uint `json:"id"`
+		// Null for an entry written by the e-reader.
+		LoanID    *uint     `json:"loan_id"`
+		Source    string    `json:"source"`
 		Page      int       `json:"page"`
 		Note      string    `json:"note"`
 		CreatedAt time.Time `json:"created_at"`
@@ -374,10 +466,28 @@ func GetStudentReading(c *fiber.Ctx) error {
 	}
 	logDTOs := []LogDTO{}
 	for _, lg := range logs {
-		r := refs[lg.LoanID]
+		var r bookRef
+		if lg.LoanID != nil {
+			r = refs[*lg.LoanID]
+		} else if lg.EditionID != nil {
+			// A screen entry is about the edition itself.
+			ed := screenEds[*lg.EditionID]
+			r = bookRef{
+				title: ed.Title, author: ed.Work.Author.Name,
+				editionID: lg.EditionID, cover: ed.CoverURL,
+			}
+			if r.title == "" {
+				r.title = ed.Work.Title
+			}
+		}
+		source := lg.Source
+		if source == "" {
+			source = models.ReadPaper
+		}
 		logDTOs = append(logDTOs, LogDTO{
 			ID:        lg.ID,
 			LoanID:    lg.LoanID,
+			Source:    source,
 			Page:      lg.Page,
 			Note:      lg.Note,
 			CreatedAt: lg.CreatedAt,
